@@ -854,9 +854,14 @@ function renderWalk() {
   // on a phone the outdoors is most of the work, and it only looks different once you turn
   if (!PHONE || view !== drawnView || drawnFacing.angleTo(camera.quaternion) > 0.005 || performance.now() - drawnAt > 2000) {
     backdrop.visible = true;
+    // names belong to the outside views, not to the scene seen through a window
+    const names = [roadLabels, projectLabels, placeLabels, towerLabels];
+    const shown = names.map((g) => g.visible);
+    names.forEach((g) => { g.visible = false; });
     renderer.setRenderTarget(windowView);
     renderer.render(site, windowCamera);
     renderer.setRenderTarget(null);
+    names.forEach((g, i) => { g.visible = shown[i]; });
     backdrop.visible = false;
     drawnView = view;
     drawnFacing.copy(camera.quaternion);
