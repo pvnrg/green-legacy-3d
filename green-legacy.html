@@ -242,6 +242,15 @@
     .credit { margin: 18px 0 4px; text-align: center; font-size: 12px; opacity: 0.85; }
     .credit + .credit { margin-top: 0; }
     .credit a { color: inherit; font-weight: 700; }
+    /* A floor's lift lobby, over the view. */
+    #lobby { position: absolute; inset: 0; z-index: 3; touch-action: none; cursor: grab; }
+    #lobby[hidden] { display: none; }
+    main:has(#lobby:not([hidden])) :is(#status, #roomCard) { display: none; }
+    .lobbyBar { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; padding: 8px 10px; border-radius: 16px; background: #fbf5e6e8; color: #234a31; font-size: 13px; box-shadow: 0 8px 22px #0004; cursor: default; }
+    .lobbyBar .row { display: flex; flex-wrap: wrap; gap: 4px; }
+    .lobbyBar button, .lobbyBar select { padding: 3px 10px; font-size: 12.5px; }
+    .lobbyBar button.on { background: #234a31; color: #f6eddc; }
+    .lobbyBar strong { font-family: Georgia, serif; font-size: 14px; }
   </style>
   <script type="importmap">
     { "imports": {
@@ -375,6 +384,7 @@
         <button data-view="cctv">CCTV</button>
       </div>
       <div class="group" hidden>
+        <button type="button" data-lobby>Floor lobbies</button>
         <button data-view="foyer">Foyer</button>
         <button data-view="lifts">Lifts</button>
         <button data-view="stairs">Stairs</button>
@@ -398,6 +408,7 @@
     <div id="unitBar" class="tools" hidden>
       <div class="group">
         <button id="back">← Back to building</button>
+        <button type="button" data-lobby>Lift lobby</button>
         <strong id="unitName"></strong>
       </div>
       <div class="group toggles">

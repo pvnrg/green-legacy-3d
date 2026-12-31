@@ -12,6 +12,7 @@ import { createPhotoMode } from './photo.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createReflection } from './reflect.js';
 import { ROADS, neighbourBlocks } from './neighbours.js';
+import { createLobby } from './lobby.js';
 import { TOWERS, TOWER, OUTWARD, site as planPoint, unit, unitAt, roomSpots, planOf, roomAt, roomSize } from './units.js';
 import { buildProject, buildSurroundings, buildEnvironment } from './exterior.js';
 import { buildBackdrop } from './backdrop.js';
@@ -1248,7 +1249,8 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'site' && !basement.visible && camera.position.y < 1.7) camera.position.y = 1.7; // stay above ground
   towerLabels.visible = placeLabels.visible = projectLabels.visible = showLabels;
   renderer.toneMappingExposure = exposure;
-  if (mode === 'site') composer.render();
+  if (lobby.open) lobby.render(now);
+  else if (mode === 'site') composer.render();
   else if (mode === 'walk') {
     if (photoState === 'running') renderPhoto();
     else if (photoState !== 'done') renderWalk();
@@ -1366,6 +1368,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 // Search by unit number. The same number can be in more than one tower, so each match is listed.
 /** Opens a flat from wherever you are: flown into from outside, or straight in from indoors. */
 function openUnit(u) {
+  lobby.close(); // Enter in the search box does not press a toolbar button
   $('findList').hidden = true;
   $('findText').value = '';
   $('findText').blur();
@@ -1421,3 +1424,25 @@ $('findUnit').onsubmit = (e) => {
   const found = listMatches();
   if (found.length === 1) openUnit(found[0]);
 };
+
+// The lift lobby of any floor, over the view. A tap on a flat's door there opens that flat.
+const lobby = createLobby({
+  renderer,
+  holder: $('view'),
+  environment: () => bounce,
+  onFlat: openUnit,
+  onClose: () => { homeShadowsDirty = true; drawnView = ''; },
+});
+/** The lobby outside the flat last looked at. */
+function openLobby() {
+  stopPhoto();
+  endTrip();
+  spin(false);
+  hideFloorTag();
+  lobby.show(current.tower, current.floor);
+}
+for (const button of document.querySelectorAll('[data-lobby]')) button.onclick = () => { button.blur(); openLobby(); };
+// picking anything on the toolbar leaves the lobby
+document.querySelector('.bar').addEventListener('click', (e) => {
+  if (e.target.closest('button') && !e.target.closest('[data-lobby], [data-cat]')) lobby.close();
+}, true);
