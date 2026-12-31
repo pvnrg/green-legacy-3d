@@ -11,6 +11,7 @@ import { furnish, stoneTexture, diamondTexture } from './interior.js';
 import { createPhotoMode } from './photo.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createReflection } from './reflect.js';
+import { ROADS, neighbourBlocks } from './neighbours.js';
 import { TOWERS, TOWER, OUTWARD, site as planPoint, unit, unitAt, roomSpots, planOf, roomAt, roomSize } from './units.js';
 import { buildProject, buildSurroundings, buildEnvironment } from './exterior.js';
 import { buildBackdrop } from './backdrop.js';
@@ -115,10 +116,62 @@ async function mapData() {
 // The brochure's picture of the neighbourhood is shown unless the real map is asked for.
 let realMap = null;
 let showRealMap = false;
+const projectLabels = new THREE.Group();
+const roadLabels = new THREE.Group(); // always shown
+
+/** Stand-in blocks for the neighbouring projects, left off where they would sit on a road or a mapped building. */
+function addNeighbours(shapes) {
+  const roads = shapes.filter((s) => s.tags.highway);
+  const mapped = shapes.filter((s) => s.tags.building && s.pts.length).map(({ pts }) => [
+    pts.reduce((t, p) => t + p[0], 0) / pts.length, pts.reduce((t, p) => t + p[1], 0) / pts.length,
+  ]);
+  const off = ([px, pz], [ax, az], [bx, bz]) => {
+    const t = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (pz - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1)));
+    return Math.hypot(px - ax - t * (bx - ax), pz - az - t * (bz - az));
+  };
+  const placed = new Map();
+  for (const { name, x, z, floors, corners } of neighbourBlocks()) {
+    const onRoad = roads.some(({ pts }) => pts.some((p, i) => i && off([x, z], pts[i - 1], p) < 22));
+    if (onRoad || mapped.some(([mx, mz]) => Math.hypot(mx - x, mz - z) < 28)) continue;
+    shapes.push({ tags: { building: 'apartments', 'building:levels': String(floors) }, pts: corners });
+    placed.set(name, [...(placed.get(name) ?? []), { x, z, floors }]);
+  }
+  for (const [name, blocks] of placed) {
+    const tag = label(name, { height: 8, color: '#5a3a1a' });
+    tag.position.set(blocks.reduce((t, b) => t + b.x, 0) / blocks.length, blocks[0].floors * 3 + 10,
+      blocks.reduce((t, b) => t + b.z, 0) / blocks.length);
+    projectLabels.add(tag);
+  }
+}
+
+/** Name each road at the mapped road nearest to where Google Maps writes it. */
+function nameRoads(shapes) {
+  for (const [name, east, south] of ROADS) {
+    let spot = [east, south];
+    let near = 45;
+    for (const { tags, pts } of shapes) {
+      if (!tags.highway) continue;
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, az] = pts[i - 1];
+        const [dx, dz] = [pts[i][0] - ax, pts[i][1] - az];
+        const t = Math.max(0, Math.min(1, ((east - ax) * dx + (south - az) * dz) / (dx * dx + dz * dz || 1)));
+        const off = Math.hypot(east - ax - t * dx, south - az - t * dz);
+        if (off < near) [near, spot] = [off, [ax + t * dx, az + t * dz]];
+      }
+    }
+    const tag = label(name, { height: 6, color: '#1f4a2e' });
+    tag.position.set(spot[0], 7, spot[1]);
+    roadLabels.add(tag);
+  }
+}
 function surroundings(scene, complex, data, labels) {
   const elements = data.elements ?? [];
   const shapes = elements.map((e) => ({ tags: e.tags ?? {}, pts: (e.geometry ?? []).map(local) }));
+  nameRoads(shapes);
+  scene.add(roadLabels);
+  addNeighbours(shapes);
   realMap = buildSurroundings(shapes, complex);
+  realMap.add(projectLabels);
   realMap.visible = showRealMap;
   scene.add(realMap);
   const places = [];
@@ -1179,7 +1232,7 @@ renderer.setAnimationLoop((now) => {
   showRoomCard();
   if (flight) fly(now);
   if (mode === 'site' && !basement.visible && camera.position.y < 1.7) camera.position.y = 1.7; // stay above ground
-  towerLabels.visible = placeLabels.visible = showLabels;
+  towerLabels.visible = placeLabels.visible = projectLabels.visible = showLabels;
   renderer.toneMappingExposure = exposure;
   if (mode === 'site') composer.render();
   else if (mode === 'walk') {
@@ -1235,7 +1288,7 @@ $('realMap').onclick = (e) => {
   if (realMap) realMap.visible = showRealMap;
   e.target.classList.toggle('on', showRealMap);
   e.target.blur();
-  say(showRealMap ? 'Surroundings from OpenStreetMap: the real roads and buildings mapped around the plot.'
+  say(showRealMap ? 'Real roads and names around the plot. Neighbouring blocks are approximate stand-ins.'
     : "Surroundings as drawn in the developer's renders. Not a survey of what is there.");
 };
 $('labels').onclick = (e) => {
