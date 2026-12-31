@@ -922,7 +922,7 @@ export function buildEnvironment(renderer, scene, onError) {
       Object.assign(M.road, { roughness: evening ? 0.45 : 1, metalness: evening ? 0.2 : 0 });
       M.road.color.set(evening ? '#4e474a' : '#8b8d92');
     }
-    const azimuth = facing + (evening ? 1.1 : -0.55);
+    const azimuth = facing + (evening ? 1.1 : -0.85); // by day from the side, to model the facade
 
     const aim = (elevation) => {
       const direction = new THREE.Vector3().setFromSphericalCoords(1, Math.PI / 2 - elevation, azimuth);
@@ -930,8 +930,8 @@ export function buildEnvironment(renderer, scene, onError) {
       sun.target.position.copy(centre);
     };
     aim(THREE.MathUtils.degToRad(evening ? 24 : 42));
-    sun.color.set(evening ? '#9db4e0' : '#fff0da');
-    sun.intensity = evening ? 1.6 : 3.4;
+    sun.color.set(evening ? '#9db4e0' : '#ffe6c2');
+    sun.intensity = evening ? 1.6 : 4.4;
     scene.fog.color.set(evening ? '#8298b5' : '#c3ccd6');
 
     if (evening) {
@@ -945,9 +945,10 @@ export function buildEnvironment(renderer, scene, onError) {
         scene.environment = sky.texture;
         scene.backgroundRotation.set(0, azimuth - sky.azimuth, 0);
         scene.environmentRotation.set(0, azimuth - sky.azimuth, 0);
-        scene.environmentIntensity = 1.15;
+        scene.environmentIntensity = 0.8; // less fill from the sky, so shade reads as shade
         scene.backgroundIntensity = 1;
-        aim(Math.max(sky.elevation, THREE.MathUtils.degToRad(8)));
+        // no higher than a mid-morning sun, whose shadows are long enough to see
+        aim(THREE.MathUtils.clamp(sky.elevation, THREE.MathUtils.degToRad(8), THREE.MathUtils.degToRad(36)));
       }).catch(onError);
     }
 

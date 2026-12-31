@@ -347,8 +347,8 @@ occlusion.overrideVisibility = () => {
   hideForOcclusion();
   site.traverse((o) => { if (o.userData.noAO || o.isSprite) o.visible = false; });
 };
-occlusion.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.5, thickness: 1.5, scale: 1.3, samples: 16 });
-occlusion.blendIntensity = 0.85;
+occlusion.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.5, thickness: 1.8, scale: 1.5, samples: 16 });
+occlusion.blendIntensity = 1;
 const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.28, 0.35, 1.5);
 composer.addPass(occlusion);
 composer.addPass(bloom);
