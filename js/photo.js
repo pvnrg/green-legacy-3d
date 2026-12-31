@@ -35,6 +35,9 @@ function plain(material) {
   return plainCopies.get(material);
 }
 
+/** A sign or light strip as the ray tracer understands it: black, giving out its own colour. */
+const glowing = (m) => new THREE.MeshStandardMaterial({ color: '#000000', roughness: 1, emissive: m.map ? '#ffffff' : m.color, emissiveMap: m.map });
+
 /** The same lamp where it really is, also in a mirrored flat. Lamps that are switched off are left out. */
 function lampCopy(o) {
   if (!(o.intensity > 0)) return null;
@@ -71,7 +74,7 @@ function lampCopy(o) {
 }
 
 /** A frozen copy of what is visible, in world space, with only what the ray tracer understands. */
-function snapshot(scene, reaches) {
+function snapshot(scene, reaches, signs = false) {
   const copy = new THREE.Scene();
   plainCopies.clear(); // day and evening change what some surfaces show
   scene.updateMatrixWorld(true);
@@ -82,7 +85,8 @@ function snapshot(scene, reaches) {
       if (lamp && reaches(lamp[0].position)) copy.add(...lamp);
     }
     // Sprites are labels, and unlit planes are the soft floor shadows: real shadows replace them.
-    if (!o.isMesh || o.material.isMeshBasicMaterial || o.material.visible === false) return;
+    // (in a lobby the unlit ones are signs and light strips, which glow)
+    if (!o.isMesh || (o.material.isMeshBasicMaterial && !signs) || o.material.visible === false) return;
     const geometry = o.geometry.clone().applyMatrix4(o.matrixWorld);
     if (o.matrixWorld.determinant() < 0) { // a mirrored flat: turn the triangles back the right way
       if (!geometry.index) geometry.setIndex([...Array(geometry.attributes.position.count).keys()]);
@@ -90,7 +94,7 @@ function snapshot(scene, reaches) {
       for (let i = 0; i < index.length; i += 3) [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]];
     }
     if (o.material.userData.tile) bakeTiling(geometry, o.material.userData.tile, o.material.userData.turned);
-    copy.add(new THREE.Mesh(geometry, plain(o.material)));
+    copy.add(new THREE.Mesh(geometry, o.material.isMeshBasicMaterial ? glowing(o.material) : plain(o.material)));
   });
   return copy;
 }
@@ -203,28 +207,51 @@ export function createPhotoMode(renderer) {
     return texture;
   }
 
+  async function ready() {
+    library ??= await import(LIBRARY);
+  }
+
+  function make() {
+    if (tracer) return;
+    tracer = new library.WebGLPathTracer(renderer);
+    tracer.tiles.set(1, 1);
+    tracer.bounces = 4;
+    tracer.filterGlossyFactor = 1; // blurs glints that would otherwise leave bright specks
+    tracer.textureSize.set(1024, 1024);
+    tracer.renderDelay = 0;
+    tracer.fadeDuration = 0;
+    tracer.minSamples = 1;
+    tracer.dynamicLowRes = true;
+    const smooth = new FullScreenQuad(cleanUp());
+    tracer.renderToCanvasCallback = (target) => {
+      const { uniforms } = smooth.material;
+      uniforms.map.value = target.texture;
+      // Smooth boldly while the picture is young, gently once it has settled.
+      uniforms.tolerance.value = Math.max(0.07, 0.8 / Math.sqrt(tracer.samples + 1));
+      smooth.render(renderer);
+    };
+  }
+
   return {
+    /** A closed room such as a lift lobby: only its own lamps and glowing things light it. */
+    async startRoom({ scene, camera }) {
+      await ready();
+      make();
+      tracer.renderScale = 1 / renderer.getPixelRatio();
+      surroundings?.dispose();
+      // plain, but of a real size: the preview drawn while the tracer gets ready cannot use a single pixel
+      const sky = new Float32Array(64 * 32 * 4).map((_, i) => [0.6, 0.57, 0.52, 1][i % 4]);
+      surroundings = new THREE.DataTexture(sky, 64, 32, THREE.RGBAFormat, THREE.FloatType);
+      surroundings.mapping = THREE.EquirectangularReflectionMapping;
+      surroundings.needsUpdate = true;
+      const copy = snapshot(scene, () => true, true);
+      copy.environment = copy.background = surroundings;
+      copy.environmentIntensity = 0.5; // what little comes down the open stairwell
+      tracer.setScene(copy, camera);
+    },
     async start({ home, camera, site, eye, turn, mirrored, exposure, reaches = () => true, view = 1 }) {
-      library ??= await import(LIBRARY);
-      if (!tracer) {
-        tracer = new library.WebGLPathTracer(renderer);
-        tracer.tiles.set(1, 1);
-        tracer.bounces = 4;
-        tracer.filterGlossyFactor = 1; // blurs glints that would otherwise leave bright specks
-        tracer.textureSize.set(1024, 1024);
-        tracer.renderDelay = 0;
-        tracer.fadeDuration = 0;
-        tracer.minSamples = 1;
-        tracer.dynamicLowRes = true;
-        const smooth = new FullScreenQuad(cleanUp());
-        tracer.renderToCanvasCallback = (target) => {
-          const { uniforms } = smooth.material;
-          uniforms.map.value = target.texture;
-          // Smooth boldly while the picture is young, gently once it has settled.
-          uniforms.tolerance.value = Math.max(0.07, 0.8 / Math.sqrt(tracer.samples + 1));
-          smooth.render(renderer);
-        };
-      }
+      await ready();
+      make();
       tracer.renderScale = 1 / renderer.getPixelRatio();
       surroundings?.dispose();
       surroundings = outside(site, eye, turn, mirrored);

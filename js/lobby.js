@@ -7,6 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createReflection } from './reflect.js';
+import { leafGeometry } from './furniture.js';
 import { drawn, std } from './indoor.js';
 import { TOWER, unit } from './units.js';
 
@@ -51,16 +52,31 @@ function stone(base, vein, repeat) {
     ctx.fillRect(0, 0, 512, 512);
     let n = 7;
     const rand = () => (n = (n * 16807) % 2147483647) / 2147483647;
+    // soft clouds, then a few long veins that wander smoothly, blurred as they are deep in the stone
+    for (let i = 0; i < 40; i++) {
+      const [x, y, r] = [rand() * 512, rand() * 512, 30 + rand() * 90];
+      const cloud = ctx.createRadialGradient(x, y, 0, x, y, r);
+      cloud.addColorStop(0, rand() < 0.5 ? '#ffffff1c' : `${vein}16`);
+      cloud.addColorStop(1, '#ffffff00');
+      ctx.fillStyle = cloud;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
     ctx.strokeStyle = vein;
-    for (let i = 0; i < 26; i++) {
-      let [x, y] = [rand() * 512, rand() * 512];
-      ctx.lineWidth = 0.4 + rand() * 1.6;
-      ctx.globalAlpha = 0.15 + rand() * 0.3;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 9; i++) {
+      let [x, y, turn] = [rand() * 512, rand() * 512, 0.4 + rand() * 0.6];
+      ctx.filter = `blur(${0.6 + rand() * 2.4}px)`;
+      ctx.lineWidth = 0.6 + rand() * 2.2;
+      ctx.globalAlpha = 0.1 + rand() * 0.18;
       ctx.beginPath();
       ctx.moveTo(x, y);
-      for (let k = 0; k < 7; k++) ctx.lineTo((x += rand() * 70 - 25), (y += rand() * 50 - 25));
+      for (let k = 0; k < 40; k++) {
+        turn += (rand() - 0.5) * 0.5;
+        ctx.lineTo((x += Math.cos(turn) * 9), (y += Math.sin(turn) * 9));
+      }
       ctx.stroke();
     }
+    ctx.filter = 'none';
     ctx.globalAlpha = 1;
     ctx.strokeStyle = '#00000022';
     ctx.lineWidth = 3;
@@ -118,6 +134,7 @@ function materials() {
     floor: new THREE.MeshPhysicalMaterial({ map: floor, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 0.55 }),
     border: std('#4a423c', 0.2),
     wall: std('#ffffff', 0.92, { map: plaster() }),
+    stone: std('#ffffff', 0.22, { map: stone('#b7a894', '#6d5b47', [1, 2]) }),
     wood: new THREE.MeshPhysicalMaterial({ map: wood, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.25 }),
     trim: std('#4a2f1f', 0.4),
     marigold: std('#f39a12', 0.8, { emissive: '#4a2600' }),
@@ -223,7 +240,7 @@ function build(t, floor, environment) {
       if (s === OPPOSITE[at] || s === at) continue;
       wall(side(f, s), side(f, s).from, side(f, s).to);
     }
-    wall(back, back.from, back.to);
+    wall(back, back.from, back.to, M.stone);
     const mid = (back.from + back.to) / 2;
     const flatNumber = floor * 100 + number;
     on(back, mid, 1.13, 0.012, 1.1, 2.24, 0.02, M.black); // shadow gap
@@ -238,15 +255,6 @@ function build(t, floor, environment) {
     for (const y of [0.87, 1.17]) on(back, mid + 0.38, y, 0.072, 0.025, 0.025, 0.04, M.brass);
     on(back, mid + 0.38, 1.3, 0.062, 0.05, 0.09, 0.012, M.black); // lock
     on(back, mid, 1.44, 0.062, 0.035, 0.035, 0.012, M.brass); // spy hole
-    // a marigold toran over the door, as most homes here hang one
-    for (let i = 0; i <= 20; i++) {
-      const u = mid - 0.5 + i * 0.05;
-      const drop = i % 4 === 0 ? 3 : i % 2 === 0 ? 1 : 0;
-      for (let k = 0; k <= drop; k++) {
-        const [x, z] = back.at(u);
-        add(new THREE.Mesh(new THREE.SphereGeometry(k === drop && drop ? 0.02 : 0.028, 8, 6), k === drop && drop ? M.leaf : M.marigold), x + back.inward[0] * 0.1, 2.27 - k * 0.048, z + back.inward[1] * 0.1);
-      }
-    }
     // the bell and name plate beside the door, where the foyer has the room
     if (back.to - back.from > 1.62) {
       on(back, mid + 0.72, 1.35, 0.012, 0.08, 0.12, 0.02, M.white);
@@ -256,6 +264,8 @@ function build(t, floor, environment) {
     plate.userData.tap = { flat: number };
     taps.push(plate);
     on(back, mid, HIGH - 0.02, 0.4, 0.35, 0.02, 0.12, M.glow);
+    const [lx, lz] = back.at(mid);
+    add(new THREE.PointLight('#ffead0', 1.3, 3, 1.8), lx + back.inward[0] * 0.45, HIGH - 0.25, lz + back.inward[1] * 0.45);
     on(back, mid, 0.006, 0.35, 0.8, 0.012, 0.45, M.pot); // mat
   }
 
@@ -320,14 +330,14 @@ function build(t, floor, environment) {
   const along = x2 - x1 > z2 - z1;
   for (const k of [-0.28, 0.28]) {
     const [x, z] = along ? [cx + (x2 - x1) * k, cz] : [cx, cz + (z2 - z1) * k];
-    const lamp = new THREE.PointLight('#ffdcae', 6.5, 8, 1.6);
+    const lamp = new THREE.PointLight('#ffead0', 6.5, 8, 1.6);
     lamp.castShadow = true;
     lamp.shadow.mapSize.setScalar(PHONE ? 512 : 1024);
     lamp.shadow.bias = -0.003;
     lamp.shadow.radius = 5;
     add(lamp, x, HIGH - 0.35, z);
-    box(M.glow, 0.7, 0.02, 0.7, x, HIGH - 0.012, z);
-    box(M.brass, 0.8, 0.012, 0.8, x, HIGH - 0.004, z);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 40), M.glow), x, HIGH - 0.016, z);
+    add(new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.018, 10, 40), M.brass), x, HIGH - 0.02, z).rotation.x = Math.PI / 2;
   }
   // a lit cove round the ceiling, and small downlights
   const [cw, cd] = [x2 - x1, z2 - z1];
@@ -362,11 +372,14 @@ function build(t, floor, environment) {
   // a potted plant in a corner beside the stair
   const corner = { n: [x1 + 0.28, z1 + 0.28], e: [x2 - 0.28, z1 + 0.28], w: [x1 + 0.28, z2 - 0.28] }[plan.stair];
   add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.12, 0.42, 20), M.pot), corner[0], 0.21, corner[1]);
-  for (let i = 0; i < 26; i++) {
-    const a = i * 2.4;
-    const leaf = add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), M.leaf), corner[0] + Math.cos(a) * 0.12 * (i % 3) * 0.6, 0.5 + (i / 26) * 0.6, corner[1] + Math.sin(a) * 0.12 * (i % 3) * 0.6);
-    leaf.scale.set(1, 0.35, 0.55);
-    leaf.rotation.set(0.5, a, 0.4);
+  const blade = leafGeometry();
+  const green = M.leaf.clone();
+  green.side = THREE.DoubleSide;
+  const scatter = random(31);
+  for (let i = 0; i < 46; i++) {
+    const leaf = add(new THREE.Mesh(blade, green), corner[0] + (scatter() - 0.5) * 0.1, 0.4 + (i / 46) * 0.7, corner[1] + (scatter() - 0.5) * 0.1);
+    leaf.scale.setScalar(0.18 + scatter() * 0.14);
+    leaf.rotation.set(-0.2 - (i / 46) * 0.9, i * 2.4 + scatter(), (scatter() - 0.5) * 0.6, 'YXZ');
   }
 
   scene.traverse((o) => {
@@ -391,7 +404,7 @@ function build(t, floor, environment) {
  * The lobby view. `onFlat(unit)` is called when a flat's door is tapped, and `onClose` when the
  * view is left.
  */
-export function createLobby({ renderer, holder, environment, onFlat, onClose }) {
+export function createLobby({ renderer, holder, environment, photo, onFlat, onClose }) {
   const sheet = document.createElement('div');
   sheet.id = 'lobby';
   sheet.hidden = true;
@@ -400,6 +413,7 @@ export function createLobby({ renderer, holder, environment, onFlat, onClose }) 
     <span class="row" id="lobbyTowers"></span>
     <label>Floor <select id="lobbyFloor"></select></label>
     <span class="row" id="lobbyFlats"></span>
+    <button type="button" id="lobbyPhoto">📷 Real photo</button>
     <button type="button" id="lobbyClose">✕ Close</button>
   </div>`;
   holder.append(sheet);
@@ -425,6 +439,32 @@ export function createLobby({ renderer, holder, environment, onFlat, onClose }) 
   let goal = null;
   let press = null;
   let last = 0;
+  let shot = 'off'; // the ray-traced picture: off, preparing, running or done
+  const PASSES = 300;
+
+  function stopShot() {
+    shot = 'off';
+    find('lobbyPhoto').textContent = '📷 Real photo';
+    find('lobbyPhoto').classList.remove('on');
+  }
+
+  async function takeShot() {
+    if (shot !== 'off') return stopShot();
+    shot = 'preparing';
+    goal = null;
+    find('lobbyPhoto').textContent = 'Preparing…';
+    find('lobbyPhoto').classList.add('on');
+    const wanted = room;
+    try {
+      camera.updateMatrixWorld();
+      await photo.startRoom({ scene: room.scene, camera });
+      // left, or turned to another floor, while it was being prepared
+      if (shot === 'preparing' && room === wanted) shot = 'running';
+    } catch (error) {
+      stopShot();
+      find('lobbyPhoto').textContent = `Photo failed: ${error.message}`;
+    }
+  }
 
   const drop = () => room?.scene.traverse((o) => {
     o.geometry?.dispose();
@@ -435,6 +475,7 @@ export function createLobby({ renderer, holder, environment, onFlat, onClose }) 
     tower = t;
     floor = f;
     drop();
+    stopShot();
     room = build(t, f, environment());
     pass.scene = shade.scene = room.scene;
     reflection.patch(room.floorMaterial);
@@ -457,6 +498,7 @@ export function createLobby({ renderer, holder, environment, onFlat, onClose }) 
 
   function close() {
     if (sheet.hidden) return;
+    stopShot();
     sheet.hidden = true;
     drop();
     room = null;
@@ -479,6 +521,7 @@ export function createLobby({ renderer, holder, environment, onFlat, onClose }) 
   find('lobbyFloor').replaceChildren(...Array.from({ length: TOWER.floors }, (_, i) => new Option(String(i + 1), String(i + 1))));
   find('lobbyFloor').onchange = (e) => show(tower, Number(e.target.value));
   find('lobbyClose').onclick = close;
+  find('lobbyPhoto').onclick = takeShot;
 
   const pointed = (e) => {
     const r = sheet.getBoundingClientRect();
@@ -494,6 +537,7 @@ export function createLobby({ renderer, holder, environment, onFlat, onClose }) 
 
   sheet.addEventListener('pointerdown', (e) => {
     if (e.target !== sheet) return;
+    stopShot();
     press = { x: e.clientX, y: e.clientY, at: [e.clientX, e.clientY] };
     sheet.setPointerCapture(e.pointerId);
   });
@@ -544,6 +588,17 @@ export function createLobby({ renderer, holder, environment, onFlat, onClose }) 
         size = `${w} ${h} ${ratio}`;
         composer.setPixelRatio(ratio);
         composer.setSize(w, h);
+      }
+      if (shot === 'done') return; // the finished picture stays on the screen
+      if (shot === 'running') {
+        const before = renderer.toneMapping;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        const passes = photo.step();
+        renderer.toneMapping = before;
+        if (passes >= PASSES) shot = 'done';
+        find('lobbyPhoto').textContent = shot === 'done' ? 'Photo ready' : `Sharpening ${Math.round((100 * passes) / PASSES)}%`;
+        return;
       }
       const mapping = renderer.toneMapping;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;

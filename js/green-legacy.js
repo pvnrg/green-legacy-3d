@@ -1430,6 +1430,7 @@ const lobby = createLobby({
   renderer,
   holder: $('view'),
   environment: () => bounce,
+  photo,
   onFlat: openUnit,
   onClose: () => { homeShadowsDirty = true; drawnView = ''; },
 });
