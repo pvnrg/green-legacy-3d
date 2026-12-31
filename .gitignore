@@ -1,0 +1,7 @@
+.DS_Store
+.claude/
+renders/
+# images from property listing sites: not used by the pages, not ours to publish
+assets/green-legacy/*.png
+assets/green-legacy/g1.jpg
+assets/green-legacy/masterplan.jpg

@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Green Legacy 3D</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* Header after the brochure's cover: emblem on cream, green and gold. */
+    body { display: grid; grid-template: "head head" auto "info view" minmax(0, 1fr) / 340px minmax(0, 1fr); }
+    .masthead { grid-area: head; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 20px; background: #f6eddc; border-bottom: 4px solid #d6b36c; color: #234a31; }
+    .masthead h1 { margin: 0; line-height: 0; }
+    .masthead h1 img { height: 64px; width: auto; }
+    .masthead p { margin: 0; }
+    .offer { text-align: center; }
+    .offer strong { display: flex; align-items: center; justify-content: center; gap: 10px; font: 500 26px/1.1 "Cormorant Garamond", Garamond, Georgia, serif; letter-spacing: .06em; }
+    .offer strong::before, .offer strong::after { content: ""; width: 34px; height: 1px; background: currentColor; opacity: .6; }
+    .offer span { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+    .by { text-align: right; font-size: 12px; line-height: 1.5; }
+    .by b { display: block; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
+    aside { grid-area: info; min-height: 0; }
+    main { grid-area: view; min-height: 0; }
+    button:hover { border-color: #234a31; }
+    button.on { background: #234a31; border-color: #234a31; color: #f6eddc; }
+    aside img { width: 100%; border-radius: 6px; margin-top: 6px; }
+    .brochure { background: #21482f; color: #f1efe6; border-radius: 8px; padding: 2px 14px 10px; margin-top: 16px; }
+    .brochure h2 { color: #d9b866; text-transform: uppercase; letter-spacing: .06em; font-weight: 500; }
+    .brochure h3 { font-size: 12px; text-transform: uppercase; margin: 12px 0 2px; }
+    .brochure ul { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.5; }
+    .brochure .note { font-size: 11px; color: #c3cfc3; margin-top: 14px; }
+    .amenities { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px 6px; list-style: none; text-align: center; }
+    .brochure ul.amenities { padding: 0; line-height: 1.25; }
+    .amenities svg { display: block; width: 46px; height: 46px; margin: 0 auto 5px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+    td { padding: 2px 8px 2px 0; vertical-align: top; }
+    table { font-size: 13px; border-collapse: collapse; }
+    /* The controls sit above the 3D view, never over it. */
+    main { display: flex; flex-direction: column; }
+    .bar { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; background: #fff; border-bottom: 1px solid #dde1e7; }
+    .bar button { white-space: nowrap; }
+    nav { position: static; align-self: flex-start; gap: 2px; padding: 3px; background: #eef0f4; border-radius: 9px; max-width: 100%; }
+    nav button { border-color: transparent; background: transparent; font-weight: 500; }
+    .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+    .tools[hidden] { display: none; }
+    .group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .group > span.label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #6b7583; margin-right: 2px; }
+    #siteTools button, #roomJump button, #typeBar button { padding: 4px 9px; font-size: 13px; }
+    .views { display: contents; }
+    .toggles { margin-left: auto; }
+    #roomJump { flex-basis: 100%; }
+    #stage { position: relative; flex: 1; min-height: 0; }
+    #roomCard { position: absolute; top: 8px; left: 8px; z-index: 2; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; max-width: calc(100% - 16px); box-sizing: border-box; padding: 3px 11px 4px; border: 1px solid #d6b36c; border-radius: 999px; background: #234a31d9; color: #f6eddc; font-size: 12px; line-height: 1.4; pointer-events: none; }
+    #roomCard[hidden] { display: none; }
+    #roomCard b { font-weight: 600; color: #d9b866; }
+    #roomCard small { font-size: 11px; opacity: .8; }
+    #planSheet { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; padding: 8px 8px 48px; object-fit: contain; background: #fbfbf9; cursor: zoom-in; }
+    #planSheet[hidden] { display: none; }
+    #unitName { padding: 0 4px; }
+    details { border-top: 1px solid #dde1e7; }
+    summary { cursor: pointer; padding: 10px 0; }
+    summary h2 { display: inline; margin: 0; }
+    .brochure details { border-color: #ffffff30; }
+    #fade { position: absolute; inset: 0; z-index: 2; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s; }
+    #fade.on { opacity: 1; }
+    /* Information panel after the brochure: cream pages, spaced green capitals, gold rules, a script flourish. */
+    aside { background: #fbf6ec; border-right: 1px solid #d6b36c; color: #2b3a30; padding: 18px 18px 24px; }
+    .flourish { text-align: center; color: #234a31; margin: 0 0 14px; }
+    .flourish em { display: block; font: italic 34px/1.1 "Snell Roundhand", "Dancing Script", "Segoe Script", cursive; }
+    .flourish span { display: block; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; }
+    .flourish::after { content: ""; display: block; width: 14px; height: 14px; margin: 8px auto 0; background: #c9a44c; border-radius: 0 100% 0 100%; }
+    aside table { width: 100%; margin-bottom: 4px; }
+    aside td { padding: 5px 8px 5px 0; border-bottom: 1px solid #d6b36c59; }
+    aside td:first-child { color: #86651c; font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; padding-top: 7px; }
+    aside .hint { color: #6d6a5c; }
+    aside details { border-color: #d6b36c99; }
+    aside summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; list-style: none; }
+    aside summary::-webkit-details-marker { display: none; }
+    aside summary::after { content: "+"; color: #a9822a; font-size: 18px; line-height: 1; }
+    aside details[open] > summary::after { content: "−"; }
+    aside summary h2 { display: block; color: #234a31; font: 600 17px/1.3 "Cormorant Garamond", Garamond, Georgia, serif; letter-spacing: .1em; text-transform: uppercase; }
+    aside .list li { border-bottom: 1px dotted #d6b36c80; }
+    aside .list li:last-child { border-bottom: 0; }
+    aside img { border: 1px solid #d6b36c; padding: 3px; background: #fff; }
+    .brochure { background: #234a31; border: 1px solid #d6b36c; box-shadow: inset 0 0 0 4px #234a31, inset 0 0 0 5px #d6b36c66; padding-top: 6px; }
+    .brochure h2 { font-family: "Cormorant Garamond", Garamond, Georgia, serif; font-size: 17px; letter-spacing: .14em; text-align: center; }
+    .brochure summary h2 { color: #d9b866; }
+    .brochure details { border-color: #d6b36c66; }
+    #infoToggle { display: flex; align-items: center; gap: 6px; flex: none; padding: 5px 10px; font-size: 12px; background: transparent; border-color: #c9a44c; color: #234a31; }
+    #infoToggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+    /* Toolbar and buttons to match: cream band, gold-edged ovals like the brochure's emblem, green when chosen. */
+    .bar { background: #fbf6ec; border-bottom: 2px solid #d6b36c; }
+    button { border-color: #d6b36c; border-radius: 999px; background: #fffdf8; color: #234a31; transition: background .15s, color .15s; }
+    button:hover { border-color: #234a31; background: #f6eddc; }
+    button.on, button.on:hover { background: #234a31; border-color: #234a31; color: #f6eddc; }
+    button:focus-visible { outline: 2px solid #a9822a; outline-offset: 2px; }
+    nav { background: #234a31; border: 1px solid #d6b36c; border-radius: 999px; padding: 3px; }
+    nav button { background: transparent; border-color: transparent; color: #f6eddc; font: 600 15px/1.3 "Cormorant Garamond", Garamond, Georgia, serif; letter-spacing: .1em; text-transform: uppercase; padding: 6px 16px; }
+    nav button:hover { background: #ffffff1a; border-color: transparent; }
+    nav button.on, nav button.on:hover { background: #d9b866; border-color: #d9b866; color: #1d3b27; }
+    #siteTools button, #roomJump button, #typeBar button { padding: 4px 12px; }
+    .group > span.label { color: #86651c; font: 600 12px/1.3 "Cormorant Garamond", Garamond, Georgia, serif; letter-spacing: .14em; }
+    .group > span.label::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 6px; background: #c9a44c; border-radius: 0 100% 0 100%; }
+    #unitName { color: #234a31; font: 600 17px/1.3 "Cormorant Garamond", Garamond, Georgia, serif; letter-spacing: .04em; }
+    /* Hints: a green ribbon edged in gold, led by the leaf; the gold line underneath fills as a photo sharpens. */
+    #status { display: flex; align-items: center; gap: 10px; padding: 8px 18px 8px 14px; border: 1px solid #d6b36c; border-radius: 999px; background: linear-gradient(#d9b866, #d9b866) left bottom / calc(var(--done, 0) * 100%) 3px no-repeat, #234a31f2; color: #f6eddc; box-shadow: 0 4px 14px #0003; overflow: hidden; }
+    #status:empty { display: none; }
+    #status::before, .waiting::before { content: ""; flex: none; width: 12px; height: 12px; background: #d9b866; border-radius: 0 100% 0 100%; }
+    .list li.waiting { justify-content: flex-start; color: #86651c; font-style: italic; }
+    .waiting::before { animation: turn 1.6s ease-in-out infinite; }
+    #loader { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: #f6eddc; color: #234a31; }
+    #loader img { width: min(260px, 70%); }
+    #loader p { margin: 0; font: italic 600 19px/1.3 "Cormorant Garamond", Garamond, Georgia, serif; }
+    #loader i { width: 180px; height: 3px; background: linear-gradient(90deg, transparent, #c9a44c, transparent) 0 0 / 90px 100% no-repeat #d6b36c40; animation: sweep 1.3s linear infinite; }
+    #loader small { font-size: 12px; color: #86651c; visibility: hidden; animation: late 0s 25s forwards; }
+    @keyframes turn { 50% { transform: rotate(180deg); } }
+    @keyframes sweep { from { background-position: -90px 0; } to { background-position: 180px 0; } }
+    @keyframes late { to { visibility: visible; } }
+    @media (prefers-reduced-motion: reduce) { .waiting::before, #loader i { animation: none; } }
+    #infoToggle { background: transparent; }
+    /* Popups framed like a brochure page: cream, a double gold rule and a serif title with the leaf. */
+    dialog.popup { padding: 12px; border: 1px solid #d6b36c; border-radius: 6px; background: #fbf6ec; color: #234a31; max-width: 96vw; max-height: 94vh; overflow: hidden; box-shadow: inset 0 0 0 4px #fbf6ec, inset 0 0 0 5px #d6b36c99, 0 18px 50px #0006; }
+    dialog.popup::backdrop { background: #0f2417cc; }
+    .popup-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 2px 6px 10px; }
+    .popup-head h2 { margin: 0; font: 600 20px/1.2 "Cormorant Garamond", Garamond, Georgia, serif; letter-spacing: .12em; text-transform: uppercase; }
+    .popup-head h2::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 8px; background: #c9a44c; border-radius: 0 100% 0 100%; }
+    .popup-head span { display: block; font: 11px/1.4 system-ui, sans-serif; letter-spacing: .06em; color: #86651c; }
+    .popup-head button { flex: none; width: 34px; height: 34px; padding: 0; line-height: 1; }
+    .popup > img { display: block; margin: 0 auto; border: 1px solid #d6b36c; background: #fff; }
+    #planLarge { max-width: calc(96vw - 26px); max-height: calc(94vh - 96px); }
+    /* as wide as the screen allows while the whole map still fits under the title */
+    #mapDialog { width: min(96vw, 110vh); }
+    #mapDialog > img { width: 100%; max-height: calc(94vh - 96px); object-fit: contain; background: #21482f; }
+    @media (min-width: 721px) {
+      .masthead { display: grid; grid-template-columns: 1fr auto 1fr; }
+      .brand { display: flex; align-items: center; gap: 14px; }
+      body.no-info { grid-template-columns: 0 minmax(0, 1fr); }
+      body.no-info aside { display: none; }
+    }
+    @media (max-width: 720px) {
+      #infoToggle { display: none; }
+      nav button { flex: 1 1 auto; min-width: 0; padding: 6px 2px; font-size: 12.5px; letter-spacing: 0; text-transform: none; }
+      .group > span.label { white-space: nowrap; }
+    }
+    @media (max-width: 720px) {
+      /* The view first, then the information, on one scrolling page; long button rows slide sideways. */
+      body { display: flex; flex-direction: column; height: auto; }
+      .masthead { order: -2; padding: 6px 10px; gap: 8px; }
+      .masthead h1 img { height: 46px; }
+      .offer strong { font-size: 20px; gap: 6px; }
+      .offer strong::before, .offer strong::after { width: 12px; }
+      .offer span { font-size: 9px; letter-spacing: .06em; }
+      .by { display: none; }
+      main { order: -1; flex: none; height: 82vh; height: 82dvh; min-height: 420px; }
+      aside { width: 100%; height: auto; overflow: visible; border-right: 0; border-top: 1px solid #dde1e7; }
+      #siteTools { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+      #siteTools .toggles { order: -1; }
+      .views, #roomJump, #typeBar, .group { display: flex; flex-wrap: nowrap; gap: 6px; }
+      .views, #siteTools .toggles, #roomJump, #typeBar { overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+      #typeBar[hidden] { display: none; }
+      nav { align-self: stretch; flex-wrap: nowrap; }
+      .toggles { margin-left: 0; }
+    }
+  </style>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "three/examples/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/",
+      "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"
+    } }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <button id="infoToggle" type="button" aria-controls="info" aria-expanded="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v10H2zM6 3v10"/></svg><span>Hide details</span></button>
+      <h1><img src="assets/green-legacy/logo.jpg" alt="Green Legacy. Grace, green, growth."></h1>
+    </div>
+    <p class="offer"><strong>3 BHK</strong><span>Lavish living &amp; shops</span></p>
+    <p class="by"><b>Green Turban</b>VIP Road, Shela, Ahmedabad</p>
+  </header>
+  <aside id="info">
+    <p class="flourish"><em>Glorious</em><span>Homes of your own choices</span></p>
+    <table>
+      <tr><td>RERA</td><td>MAA15550/190725/311229</td></tr>
+      <tr><td>Size</td><td>3 blocks, 14 storeys: 24 shops at ground, 13 floors of flats; 0.88 acres</td></tr>
+      <tr><td>Homes</td><td>143 flats, 3 BHK</td></tr>
+      <tr><td>Architect</td><td>Bhaumik Patel Architects</td></tr>
+      <tr><td>3 BHK</td><td>844.64 sq ft RERA carpet</td></tr>
+      <tr><td>Price</td><td>₹77.76 to 87.44 lakh onwards (listings differ)</td></tr>
+      <tr><td>Possession</td><td>Dec 2028 or Dec 2029 (listings differ)</td></tr>
+    </table>
+    <p class="hint">Size and homes are from the developer brochure; area, price and possession are from third-party listings. Confirm on Gujarat RERA.</p>
+
+    <section class="brochure">
+    <h2>Amenities</h2>
+    <ul class="amenities">
+      <li><svg viewBox="-4 -4 48 48" aria-hidden="true"><circle cx="20" cy="20" r="22"/><path d="M8 30V16M32 30V16M8 18Q20 8 32 18M14 30V15M20 30V13M26 30V15M8 24H32"/></svg>Entrance gate</li>
+      <li><svg viewBox="-4 -4 48 48" aria-hidden="true"><circle cx="20" cy="20" r="22"/><path d="M20 9a5 5 0 1 0 .1 0M13 11h14M12 31q1-10 8-10t8 10"/></svg>Security cabin</li>
+      <li><svg viewBox="-4 -4 48 48" aria-hidden="true"><circle cx="20" cy="20" r="22"/><path d="M9 13l18 6-3 7-18-6zM27 20l5 2-2 4-4-1M14 24v7H8"/></svg>CCTV camera</li>
+      <li><svg viewBox="-4 -4 48 48" aria-hidden="true"><circle cx="20" cy="20" r="22"/><path d="M8 14v12M12 11v18M28 11v18M32 14v12M12 20h16"/></svg>Gymnasium</li>
+      <li><svg viewBox="-4 -4 48 48" aria-hidden="true"><circle cx="20" cy="20" r="22"/><path d="M7 27V18l5-7h13l8 9v7H7M12 27a3 3 0 1 0 6 0M24 27a3 3 0 1 0 6 0M20 11v16"/></svg>Drop-off zone</li>
+      <li><svg viewBox="-4 -4 48 48" aria-hidden="true"><circle cx="20" cy="20" r="22"/><path d="M17 8a3 3 0 1 0 .1 0M17 15v9h9v8M17 18h8M12 16v10h12M31 17v15"/></svg>Senior citizen sit-outs</li>
+      <li><svg viewBox="-4 -4 48 48" aria-hidden="true"><circle cx="20" cy="20" r="22"/><path d="M20 31V15M20 31q-2-12-10-15M20 31q2-12 10-15M20 31q-8-5-13-4M20 31q8-5 13-4"/></svg>Landscaped garden</li>
+      <li><svg viewBox="-4 -4 48 48" aria-hidden="true"><circle cx="20" cy="20" r="22"/><path d="M8 31V15l12-8 12 8v16M12 31v-7l3-5h10l3 5v7M12 26h16"/></svg>Parking</li>
+      <li><svg viewBox="-4 -4 48 48" aria-hidden="true"><circle cx="20" cy="20" r="22"/><path d="M14 8L8 32M26 8l6 24M20 10v4M20 18v5M20 27v5"/></svg>RCC road</li>
+      <li><svg viewBox="-4 -4 48 48" aria-hidden="true"><circle cx="20" cy="20" r="22"/><path d="M9 32V9M31 32V9M9 9h22M16 9v13M24 9v13M13 24h14"/></svg>Kids' play area</li>
+      <li><svg viewBox="-4 -4 48 48" aria-hidden="true"><circle cx="20" cy="20" r="22"/><path d="M12 32h16M14 32l2-11h8l2 11M13 21h14M15 21V13h3v3h4v-3h3v8"/></svg>Indoor games</li>
+      <li><svg viewBox="-4 -4 48 48" aria-hidden="true"><circle cx="20" cy="20" r="22"/><path d="M9 32V8h22v24M20 8v24M6 32h28M17 20h1M23 20h1"/></svg>Entrance foyer</li>
+      <li><svg viewBox="-4 -4 48 48" aria-hidden="true"><circle cx="20" cy="20" r="22"/><path d="M8 30l6-14h20l-6 14zM11 23h20M21 16l-6 14M27 16l-6 14M10 6v4M4 12h4M6 8l3 3"/></svg>Solar system</li>
+    </ul>
+
+    <details><summary><h2>Specification</h2></summary>
+      <h3>Entrance</h3><ul><li>Decorative main gate and compound wall</li></ul>
+      <h3>Lifts and stairs</h3><ul><li>2 automatic lifts, decorated foyer, granite stairs</li></ul>
+      <h3>Electrical</h3><ul><li>ISI-standard wiring, modular switches</li><li>MCB panel and plenty of points</li><li>AC points in drawing room and bedrooms</li></ul>
+      <h3>Walls and ceiling</h3><ul><li>Walls: internal plaster with putty</li><li>Ceiling: putty finish without plaster</li></ul>
+      <h3>Flooring</h3><ul><li>Vitrified tiles: drawing, dining, kitchen, bedrooms</li></ul>
+      <h3>Kitchen</h3><ul><li>Full-body vitrified platform, glazed tiles to lintel height</li></ul>
+      <h3>Doors and windows</h3><ul><li>Decorative main door with fittings</li><li>Aluminium windows</li></ul>
+      <h3>Bathrooms</h3><ul><li>Glazed tiles to lintel height, premium fittings and sanitaryware</li></ul>
+      <h3>Parking</h3><ul><li>Described only as spacious</li></ul>
+      <h3>Internal road</h3><ul><li>RCC road with paver blocks and street lights</li></ul>
+      <h3>Water and security</h3><ul><li>24-hour water supply, CCTV</li></ul>
+      <h3>Terrace</h3><ul><li>China mosaic or cool-roof tiles, waterproofed</li></ul>
+      <h3>Open space</h3><ul><li>Open space with a landscaped garden</li></ul>
+    <p class="note">Summarised from the developer's brochure. The developer may change dimensions, design and specifications. The brochure is for guidance and is not a contract. Power, gas, legal and government charges, maintenance deposit, stamp duty and registration are extra.</p>
+    <p class="note">The brochure shows no picture of the CCTV cameras or solar system. The cameras' positions and numbers in the 3D model are illustrative, and the solar system is not drawn.</p>
+    </details>
+
+        </section>
+
+    <details open><summary><h2>Location</h2></summary>
+    <p class="hint">B/h AUDA Auditorium, beside Elenza Greenfield, VIP Road, Shela, Ahmedabad.</p>
+    <img src="assets/green-legacy/location-map.svg" data-map alt="Location map after the brochure. Select to enlarge." tabindex="0" style="cursor: zoom-in">
+    </details>
+
+    <details><summary><h2>Drive times (developer's claim)</h2></summary>
+    <ul class="list">
+      <li>Club O7: 5 min</li><li>Krishna Shalby Hospital: 6 min</li><li>Shanti Business School: 6 min</li><li>Sky City Township: 6 min</li>
+      <li>Apollo School: 7 min</li><li>SoBo Center: 7 min</li><li>S.P. Ring Road: 7 min</li><li>DMart Bopal: 10 min</li>
+      <li>TRP Mall: 10 min</li><li>YMCA: 10 min</li><li>LJ University: 11 min</li><li>Karnavati Club: 14 min</li>
+    </ul>
+    </details>
+
+    <details><summary><h2>Nearby on OpenStreetMap (straight line)</h2></summary>
+    <ul id="places" class="list"><li class="waiting">Finding nearby places…</li></ul>
+    </details>
+
+    <details open><summary><h2>Room sizes (type <span id="roomType">01</span>)</h2></summary>
+    <ul id="rooms" class="list"></ul>
+    </details>
+
+    <details><summary><h2>From the brochure</h2></summary>
+    <p class="hint">Developer material, for private reference. Get permission before publishing it.</p>
+    <img src="assets/green-legacy/brochure/s_p07.jpg" alt="Developer's render from the road corner">
+    <img src="assets/green-legacy/brochure/s_p10.jpg" alt="Ground floor plan">
+    <img src="assets/green-legacy/brochure/s_p12.jpg" alt="Typical floor plan">
+    <img src="assets/green-legacy/brochure/s_p14.jpg" alt="Unit plans, types 01 and 02">
+    </details>
+
+      </aside>
+  <main>
+    <header class="bar">
+    <nav>
+      <button data-mode="site">Project + surroundings</button>
+      <button data-mode="flat">3 BHK layout</button>
+      <button data-mode="walk">Walk inside</button>
+    </nav>
+    <div id="siteTools" class="tools">
+      <div class="views">
+      <div class="group">
+        <span class="label">Building</span>
+        <button data-view="brochure">Brochure view</button>
+        <button data-view="hero">Overview</button>
+        <button data-view="street">Street view</button>
+        <button data-view="aerial">Aerial</button>
+        <button data-view="shops">Shops</button>
+        <button data-view="gate">Entrance gate</button>
+        <button data-view="rooftop">Rooftop</button>
+        <button data-view="terrace">Terrace</button>
+      </div>
+      <div class="group">
+        <span class="label">Amenities</span>
+        <button data-view="club">Club house</button>
+        <button data-view="play">Play area</button>
+        <button data-view="games">Games room</button>
+        <button data-view="gym">Gym</button>
+        <button data-view="cctv">CCTV</button>
+      </div>
+      <div class="group">
+        <span class="label">Inside</span>
+        <button data-view="foyer">Foyer</button>
+        <button data-view="lifts">Lifts</button>
+        <button data-view="stairs">Stairs</button>
+        <button data-view="lobbyb">Tower B lobby</button>
+        <button data-view="lobbyc">Tower C lobby</button>
+      </div>
+      <div class="group">
+        <span class="label">Parking</span>
+        <button data-view="drive">Driveway</button>
+        <button data-view="parking">Parking</button>
+        <button data-view="basement">Basement</button>
+        <button data-view="ramp">Basement ramp</button>
+      </div>
+      </div>
+      <div class="group toggles">
+        <button id="evening">Evening</button>
+        <button id="labels">Labels</button>
+        <button id="realMap">Real map</button>
+        <button data-map>Location map</button>
+      </div>
+    </div>
+    <div id="unitBar" class="tools" hidden>
+      <div class="group">
+        <button id="back">← Back to building</button>
+        <strong id="unitName"></strong>
+      </div>
+      <div class="group toggles">
+        <button id="spin">⟳ 360° view</button>
+        <button id="sound">🔊 Footsteps</button>
+        <button id="photo">📷 Photo</button>
+        <button id="renderStyle">Plan furnishing</button>
+        <button id="walkEvening">Evening</button>
+      </div>
+      <span id="roomJump"></span>
+    </div>
+    <div id="typeBar" class="tools" hidden></div>
+    </header>
+    <div id="stage">
+    <div id="view"></div>
+    <canvas id="planSheet" role="img" aria-label="Unit plan, redrawn from the developer's brochure" hidden></canvas>
+    <div id="fade"></div>
+    <p id="status" role="status"></p>
+    <div id="roomCard" aria-live="polite" hidden><b id="roomCardName"></b><span id="roomCardSize"></span><small id="roomCardMore"></small></div>
+    <div id="loader">
+      <img src="assets/green-legacy/logo.jpg" alt="">
+      <p role="status">Preparing your 3D view…</p>
+      <i aria-hidden="true"></i>
+      <small>Taking longer than usual? Check your connection and reload the page.</small>
+    </div>
+    </div>
+  </main>
+  <dialog id="planDialog" class="popup" aria-labelledby="planTitle">
+    <form method="dialog" class="popup-head">
+      <h2 id="planTitle">Unit plan<span>Green Legacy · 3 BHK</span></h2>
+      <button aria-label="Close">✕</button>
+    </form>
+    <img id="planLarge" alt="Enlarged unit plan">
+  </dialog>
+  <dialog id="mapDialog" class="popup" aria-labelledby="mapTitle">
+    <form method="dialog" class="popup-head">
+      <h2 id="mapTitle">Location map<span>VIP Road, Shela, Ahmedabad</span></h2>
+      <button aria-label="Close">✕</button>
+    </form>
+    <img src="assets/green-legacy/location-map.svg" alt="Location map after the developer's brochure: roads and landmarks around Green Legacy">
+  </dialog>
+  <script>
+    // Desktop: the information panel can be put away, and stays that way on the next visit.
+    (() => {
+      const button = document.getElementById('infoToggle');
+      const show = (on) => {
+        document.body.classList.toggle('no-info', !on);
+        button.setAttribute('aria-expanded', on);
+        button.querySelector('span').textContent = on ? 'Hide details' : 'Show details';
+      };
+      let saved;
+      try { saved = localStorage.getItem('greenLegacyInfo'); } catch { /* storage blocked */ }
+      show(saved !== 'hidden');
+      button.onclick = () => {
+        const on = document.body.classList.contains('no-info');
+        show(on);
+        button.blur(); // so the walk keys are not caught by the button
+        try { localStorage.setItem('greenLegacyInfo', on ? 'shown' : 'hidden'); } catch { /* storage blocked */ }
+      };
+    })();
+  </script>
+  <script type="module" src="js/green-legacy.js"></script>
+</body>
+</html>

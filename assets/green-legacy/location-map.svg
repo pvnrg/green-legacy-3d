@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="140 110 1670 1300" font-family="system-ui, sans-serif" font-size="21" fill="#fff">
+<title>Location of Green Legacy, after the developer’s brochure map. Not to scale.</title>
+<rect x="140" y="110" width="1670" height="1300" fill="#21482f"/>
+<g fill="none" stroke="#c9b66e" stroke-width="11" stroke-linejoin="round"><path d="M243,130 L268,175 L260,240 L272,1380"/><path d="M268,175 L402,130"/><path d="M330,313 L472,381 Q490,390 515,391 L560,394 L651,372 L668,374 L700,397 L780,509 L816,589 L866,710"/><path d="M472,381 L385,720 L350,860"/><path d="M560,394 L540,500 L500,730 L440,940 L385,1110"/><path d="M145,437 L560,540"/><path d="M145,540 L420,605 L720,688 L1045,757 Q1085,765 1120,757 L1185,745 L1280,715 L1440,665 L1500,630"/><path d="M145,765 L270,800 L470,855 L700,920 L950,965 L1140,1003 L1310,1028 L1546,1060 L1808,1096"/><path d="M275,915 L440,955 L700,1030 L925,1074 L1100,1110"/><path d="M635,665 L580,900 L510,1165"/><path d="M762,755 L700,1030 L680,1140"/><path d="M848,710 L822,860"/><path d="M958,745 L945,860 L920,1085 L895,1175"/><path d="M828,358 L915,530 L925,590 L960,745"/><path d="M816,589 L920,560"/><path d="M925,590 L1360,563"/><path d="M930,695 L1150,635 L1185,745"/><path d="M612,797 L730,832 L945,862 L1130,900 L1160,950 L1230,915 L1232,885 L1195,745"/><path d="M1085,765 L1160,950 L1095,1270 L1065,1335"/><path d="M1056,130 L1250,375 L1305,420 L1358,570 L1445,680 L1600,830"/><path d="M1250,500 L1358,570"/><path d="M145,1158 Q230,1160 265,1185 L268,1230 L420,1205 L520,1180 L640,1150 L720,1140 L900,1178 L1100,1250 L1430,1345 L1640,1380"/><path d="M145,1232 L268,1230"/><path d="M145,1315 L268,1315 L300,1310 L360,1280 L368,1268 L340,1240 L268,1230"/><path d="M360,1280 L478,1340"/><path d="M1520,155 L1590,170 L1610,215 L1808,215"/><path d="M1497,262 L1520,275 L1700,268 L1808,212"/><path d="M1575,540 L1680,625 L1808,628"/></g>
+<g fill="none" stroke="#21482f" stroke-width="6" stroke-linejoin="round"><path d="M243,130 L268,175 L260,240 L272,1380"/><path d="M268,175 L402,130"/><path d="M330,313 L472,381 Q490,390 515,391 L560,394 L651,372 L668,374 L700,397 L780,509 L816,589 L866,710"/><path d="M472,381 L385,720 L350,860"/><path d="M560,394 L540,500 L500,730 L440,940 L385,1110"/><path d="M145,437 L560,540"/><path d="M145,540 L420,605 L720,688 L1045,757 Q1085,765 1120,757 L1185,745 L1280,715 L1440,665 L1500,630"/><path d="M145,765 L270,800 L470,855 L700,920 L950,965 L1140,1003 L1310,1028 L1546,1060 L1808,1096"/><path d="M275,915 L440,955 L700,1030 L925,1074 L1100,1110"/><path d="M635,665 L580,900 L510,1165"/><path d="M762,755 L700,1030 L680,1140"/><path d="M848,710 L822,860"/><path d="M958,745 L945,860 L920,1085 L895,1175"/><path d="M828,358 L915,530 L925,590 L960,745"/><path d="M816,589 L920,560"/><path d="M925,590 L1360,563"/><path d="M930,695 L1150,635 L1185,745"/><path d="M612,797 L730,832 L945,862 L1130,900 L1160,950 L1230,915 L1232,885 L1195,745"/><path d="M1085,765 L1160,950 L1095,1270 L1065,1335"/><path d="M1056,130 L1250,375 L1305,420 L1358,570 L1445,680 L1600,830"/><path d="M1250,500 L1358,570"/><path d="M145,1158 Q230,1160 265,1185 L268,1230 L420,1205 L520,1180 L640,1150 L720,1140 L900,1178 L1100,1250 L1430,1345 L1640,1380"/><path d="M145,1232 L268,1230"/><path d="M145,1315 L268,1315 L300,1310 L360,1280 L368,1268 L340,1240 L268,1230"/><path d="M360,1280 L478,1340"/><path d="M1520,155 L1590,170 L1610,215 L1808,215"/><path d="M1497,262 L1520,275 L1700,268 L1808,212"/><path d="M1575,540 L1680,625 L1808,628"/></g>
+<path d="M1520,130 L1497,200 L1500,330 L1560,470 Q1640,590 1660,680 Q1665,750 1640,800 L1600,880 L1545,1060 L1500,1210 L1430,1370" fill="none" stroke="#c9b66e" stroke-width="24"/><path d="M1520,130 L1497,200 L1500,330 L1560,470 Q1640,590 1660,680 Q1665,750 1640,800 L1600,880 L1545,1060 L1500,1210 L1430,1370" fill="none" stroke="#dfe3df" stroke-width="17"/><path d="M1520,130 L1497,200 L1500,330 L1560,470 Q1640,590 1660,680 Q1665,750 1640,800 L1600,880 L1545,1060 L1500,1210 L1430,1370" fill="none" stroke="#21482f" stroke-width="2.5" stroke-dasharray="14 14"/>
+<circle cx="419" cy="601" r="9" fill="#9bd13c"/>
+<circle cx="1081" cy="761" r="9" fill="#9bd13c"/>
+<circle cx="1099" cy="1251" r="9" fill="#9bd13c"/>
+<circle cx="267" cy="1230" r="9" fill="#9bd13c"/>
+<text transform="translate(265,365) rotate(-90)" text-anchor="middle" dy="-4" font-size="19" fill="#eee9d8" stroke="#21482f" stroke-width="5" paint-order="stroke">Ghuma Road →</text>
+<text transform="translate(205,790) rotate(16)" text-anchor="middle" dy="-4" font-size="19" fill="#eee9d8" stroke="#21482f" stroke-width="5" paint-order="stroke">← To Shela</text>
+<text transform="translate(694,672) rotate(14)" text-anchor="middle" dy="-4" font-size="19" fill="#eee9d8" stroke="#21482f" stroke-width="5" paint-order="stroke">Safal Parisar Road</text>
+<text transform="translate(800,950) rotate(11)" text-anchor="middle" dy="-4" font-size="19" fill="#eee9d8" stroke="#21482f" stroke-width="5" paint-order="stroke">VIP Road</text>
+<text transform="translate(1370,1043) rotate(8)" text-anchor="middle" dy="-4" font-size="19" fill="#eee9d8" stroke="#21482f" stroke-width="5" paint-order="stroke">Karnavati Club Road</text>
+<text transform="translate(1696,1084) rotate(7)" text-anchor="middle" dy="-4" font-size="19" fill="#eee9d8" stroke="#21482f" stroke-width="5" paint-order="stroke">To S.G. Highway Road →</text>
+<text transform="translate(1522,740) rotate(45)" text-anchor="middle" dy="-4" font-size="19" fill="#eee9d8" stroke="#21482f" stroke-width="5" paint-order="stroke">South Bopal Road</text>
+<text transform="translate(1619,830) rotate(-72)" text-anchor="middle" dy="-4" font-size="19" fill="#eee9d8" stroke="#21482f" stroke-width="5" paint-order="stroke">Sardar Patel Ring Road</text>
+<text transform="translate(1478,1245) rotate(-70)" text-anchor="middle" dy="-4" font-size="19" fill="#eee9d8" stroke="#21482f" stroke-width="5" paint-order="stroke">← To Apple Wood</text>
+<text transform="translate(1530,385) rotate(66)" text-anchor="middle" dy="-4" font-size="19" fill="#eee9d8" stroke="#21482f" stroke-width="5" paint-order="stroke">← To Bopal Circle</text>
+<circle cx="651" cy="372" r="11" fill="#3fae6a" stroke="#fff" stroke-width="3"/>
+<text x="651" y="408" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">Swastik Party Plot</text>
+<circle cx="1313" cy="372" r="11" fill="#d9478f" stroke="#fff" stroke-width="3"/>
+<text x="1313" y="408" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">19 Cinema</text>
+<circle cx="920" cy="637" r="11" fill="#e0894a" stroke="#fff" stroke-width="3"/>
+<text x="896" y="615" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">Jain Temple</text>
+<circle cx="934" cy="660" r="11" fill="#f0c830" stroke="#fff" stroke-width="3"/>
+<text x="902" y="682" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke" fill="#f0c830" font-weight="700">Green Fluorite</text>
+<circle cx="892" cy="718" r="11" fill="#b85aa8" stroke="#fff" stroke-width="3"/>
+<text x="892" y="754" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">Martino’z Pizza</text>
+<circle cx="1158" cy="714" r="11" fill="#c6404a" stroke="#fff" stroke-width="3"/>
+<text x="1122" y="694" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">Tej Hospital</text>
+<circle cx="1210" cy="744" r="11" fill="#e8c547" stroke="#fff" stroke-width="3"/>
+<text x="1294" y="752" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">Monke School</text>
+<circle cx="1307" cy="656" r="11" fill="#3fae6a" stroke="#fff" stroke-width="3"/>
+<text x="1307" y="692" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">Auda Garden</text>
+<circle cx="1444" cy="681" r="11" fill="#e2868c" stroke="#fff" stroke-width="3"/>
+<text x="1444" y="717" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">SOBO Center</text>
+<circle cx="797" cy="808" r="11" fill="#3fae6a" stroke="#fff" stroke-width="3"/>
+<text x="797" y="844" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">Keshav Farm</text>
+<circle cx="968" cy="890" r="11" fill="#3fae6a" stroke="#fff" stroke-width="3"/>
+<text x="968" y="926" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">Vivianna Farm</text>
+<circle cx="955" cy="937" r="11" fill="#5a62b8" stroke="#fff" stroke-width="3"/>
+<text x="955" y="973" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">Bharat Petrol Pump</text>
+<circle cx="1210" cy="928" r="11" fill="#9a9a9a" stroke="#fff" stroke-width="3"/>
+<text x="1210" y="964" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">Bopal Fire Station</text>
+<circle cx="504" cy="877" r="11" fill="#9a9a9a" stroke="#fff" stroke-width="3"/>
+<text x="596" y="899" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">AUDA Auditorium</text>
+<circle cx="650" cy="965" r="11" fill="#4aa3d8" stroke="#fff" stroke-width="3"/>
+<text x="650" y="1001" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">Sunrise Cricket</text>
+<circle cx="848" cy="1025" r="11" fill="#f0c830" stroke="#fff" stroke-width="3"/>
+<text x="848" y="991" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke" fill="#f0c830" font-weight="700">Green Abalone</text>
+<circle cx="203" cy="748" r="11" fill="#e0894a" stroke="#fff" stroke-width="3"/>
+<text x="243" y="714" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">Hanumanji Mandir</text>
+<circle cx="481" cy="1202" r="11" fill="#9a9a9a" stroke="#fff" stroke-width="3"/>
+<text x="481" y="1238" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">Club O7</text>
+<text x="228" y="1260" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">JD Circle</text>
+<circle cx="342" cy="1244" r="11" fill="#f0c830" stroke="#fff" stroke-width="3"/>
+<text x="314" y="1282" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke" fill="#f0c830" font-weight="700">Green Garnet</text>
+<circle cx="940" cy="1254" r="11" fill="#3fae6a" stroke="#fff" stroke-width="3"/>
+<text x="940" y="1290" text-anchor="middle" stroke="#21482f" stroke-width="5" paint-order="stroke">Skycity Central Park</text>
+<path d="M430,958 L444,926 L484,932 L476,968 Z" fill="#d8332c"/><path d="M460,940 C415,890 425,858 460,856 C495,858 505,890 460,940 Z" fill="#f0c830" stroke="#fff" stroke-width="3"/><circle cx="460" cy="890" r="14" fill="#21482f"/>
+<path d="M425,900 L418,900 L418,1335" fill="none" stroke="#d8332c" stroke-width="3"/><path d="M406,1325 L430,1325 L418,1355 Z" fill="#d8332c"/><text x="452" y="1372" font-size="46" font-weight="800">GREEN <tspan fill="#d6aa3c" font-family="Georgia, serif" font-weight="500">LEGACY</tspan></text>
+<text x="1790" y="1395" text-anchor="end" font-size="18" fill="#c9d3c9">Redrawn from the developer’s brochure. Schematic, not to scale.</text></svg>

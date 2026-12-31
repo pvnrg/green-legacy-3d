@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Property 3D</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <aside>
+    <h1>Property 3D</h1>
+
+    <section>
+      <h2>1. Building outline</h2>
+      <label>Google Maps link or "lat, lng"
+        <input id="location" placeholder="paste link or coordinates">
+      </label>
+      <button id="fetch">Find outline on OpenStreetMap</button>
+      <p class="hint">Sends these coordinates to overpass-api.de.</p>
+      <div class="row">
+        <label>Width m <input id="width" type="number" value="18" min="1" step="0.5"></label>
+        <label>Depth m <input id="depth" type="number" value="12" min="1" step="0.5"></label>
+        <button id="box">Use box</button>
+      </div>
+      <button id="draw">Draw outline by hand</button>
+    </section>
+
+    <section>
+      <h2>2. Height</h2>
+      <div class="row">
+        <label>Floors <input id="floors" type="number" min="1" max="100" step="1"></label>
+        <label>Floor height m <input id="floorHeight" type="number" min="2" max="8" step="0.1"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Outside photos</h2>
+      <ul id="walls" class="list"></ul>
+    </section>
+
+    <section>
+      <h2>4. Units</h2>
+      <div class="row">
+        <label>Floor <select id="floorSelect"></select></label>
+        <button id="addUnit">Add unit</button>
+      </div>
+      <ul id="units" class="list"></ul>
+      <div id="unitEditor" hidden>
+        <label>Unit name <input id="unitName"></label>
+        <div id="rooms"></div>
+        <button id="addRoom">Add room</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Project</h2>
+      <div class="row">
+        <button id="save">Save file</button>
+        <button id="load">Open file</button>
+        <button id="glb">Export GLB</button>
+        <button id="reset">Start over</button>
+      </div>
+      <input id="loadFile" type="file" accept="application/json,.json" hidden>
+    </section>
+  </aside>
+
+  <main>
+    <nav>
+      <button data-mode="building">Building</button>
+      <button data-mode="unit">Unit</button>
+      <button data-mode="walk">Walk inside</button>
+      <span id="roomJump"></span>
+    </nav>
+    <div id="view"></div>
+    <p id="status" role="status"></p>
+  </main>
+
+  <dialog id="photoDialog">
+    <h2 id="photoTitle">Photo</h2>
+    <input id="photoFile" type="file" accept="image/*">
+    <p class="hint">Click the 4 corners of the wall in the photo to straighten it. Skip this to use the whole photo.</p>
+    <canvas id="photoCanvas" width="0" height="0"></canvas>
+    <div class="row">
+      <button id="photoApply">Apply</button>
+      <button id="photoClear">Clear corners</button>
+      <button id="photoRemove">Remove photo</button>
+      <button id="photoCancel">Cancel</button>
+    </div>
+  </dialog>
+
+  <dialog id="drawDialog">
+    <h2>Draw the outline</h2>
+    <p class="hint">Click each corner in order. North is up. One square is <span id="squareSize"></span> m.</p>
+    <label>Area shown, m <input id="span" type="number" value="40" min="10" max="500" step="10"></label>
+    <canvas id="drawCanvas" width="600" height="600"></canvas>
+    <div class="row">
+      <button id="drawApply">Use outline</button>
+      <button id="drawUndo">Undo corner</button>
+      <button id="drawCancel">Cancel</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
