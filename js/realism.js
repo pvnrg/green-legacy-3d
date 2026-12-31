@@ -99,39 +99,54 @@ export function windowMaterials(rand) {
 }
 
 function leafTexture(rand) {
-  return drawn(128, 128, (ctx) => {
-    for (let i = 0; i < 34; i++) {
+  return drawn(256, 256, (ctx) => {
+    for (let i = 0; i < 110; i++) {
+      // scattered round the middle, so that a card has no square outline
+      const a = rand() * Math.PI * 2;
+      const d = Math.sqrt(rand()) * 108;
       ctx.save();
-      ctx.translate(18 + rand() * 92, 18 + rand() * 92);
+      ctx.translate(128 + Math.cos(a) * d, 128 + Math.sin(a) * d);
       ctx.rotate(rand() * Math.PI * 2);
-      ctx.fillStyle = `hsl(0 0% ${62 + rand() * 38}%)`; // grey: the tree's colour tints it
+      const light = 55 + rand() * 45;
+      ctx.fillStyle = `hsl(0 0% ${light}%)`; // grey: the plant's colour tints it
       ctx.beginPath();
-      ctx.ellipse(0, 0, 13, 5.5, 0, 0, Math.PI * 2);
+      ctx.moveTo(-17, 0);
+      ctx.quadraticCurveTo(0, -12, 17, 0);
+      ctx.quadraticCurveTo(0, 12, -17, 0);
       ctx.fill();
+      ctx.strokeStyle = `hsl(0 0% ${light - 25}%)`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-15, 0);
+      ctx.lineTo(13, 0);
+      ctx.stroke();
       ctx.restore();
     }
   });
 }
 
-/** A clump of many small leaf cards filling a unit sphere. */
-export function foliage(rand, cards = 70) {
+/** A rounded bush of many small leaf cards filling a unit sphere, shaded towards its foot and heart. */
+export function foliage(rand, cards = 130) {
   const positions = [];
   const normals = [];
   const uvs = [];
+  const colours = [];
   const index = [];
   const centre = new THREE.Vector3();
   const u = new THREE.Vector3();
   const v = new THREE.Vector3();
   for (let i = 0; i < cards; i++) {
     do centre.set(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1);
-    while (centre.lengthSq() > 1);
-    u.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).normalize().multiplyScalar(0.3);
-    v.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).cross(u).normalize().multiplyScalar(0.3);
+    while (centre.lengthSq() > 1 || centre.lengthSq() < 0.12); // most leaves near the outside
+    const shade = THREE.MathUtils.clamp(0.45 + 0.4 * centre.length() + 0.38 * centre.y, 0.25, 1.15);
+    u.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).normalize().multiplyScalar(0.27);
+    v.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).cross(u).normalize().multiplyScalar(0.27);
     const out = centre.clone().setY(centre.y + 0.4).normalize(); // shade the clump as one round mass
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       positions.push(centre.x + u.x * a + v.x * b, centre.y + u.y * a + v.y * b, centre.z + u.z * a + v.z * b);
       normals.push(out.x, out.y, out.z);
       uvs.push((a + 1) / 2, (b + 1) / 2);
+      colours.push(shade, shade, shade);
     }
     const k = i * 4;
     index.push(k, k + 1, k + 2, k, k + 2, k + 3);
@@ -140,9 +155,10 @@ export function foliage(rand, cards = 70) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
   geometry.setIndex(index);
   const material = new THREE.MeshStandardMaterial({
-    map: leafTexture(rand), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8, envMapIntensity: 0.7,
+    map: leafTexture(rand), alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.85, envMapIntensity: 0.4, vertexColors: true,
   });
   // Keep the outward normal on both sides of a card, or half the leaves render black.
   material.onBeforeCompile = (shader) => {

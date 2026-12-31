@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { TOWERS, TOWER, SCALE, site } from './units.js';
 import { surface, windowMaterials, foliage, frond, loadSky } from './realism.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { carModels, carMaterials, treeModels, treeMaterials } from './models.js';
 import { buildClubhouse } from './clubhouse.js';
 import { buildEntrance } from './entrance.js';
@@ -134,10 +135,30 @@ const washTexture = canvasTexture(4, 256, (ctx) => {
 // ---------- instanced boxes: thousands of parts, a few draw calls ----------
 const unitBox = new THREE.BoxGeometry(1, 1, 1);
 const dummy = new THREE.Object3D();
+let bush = null;
+function leafyBush() {
+  let n = 17;
+  const clump = foliage(() => (n = (n * 16807) % 2147483647) / 2147483647, 90);
+  clump.geometry.scale(0.62, 0.62, 0.62); // the unit box it replaces runs from -0.5 to 0.5
+  clump.material.color.setHSL(0.26, 0.6, 0.11);
+  return clump;
+}
+
 function boxBatch() {
   const groups = new Map();
   /** Box standing on height y, centred at (x, z), in the space of `base`. */
   function add(base, x, y, z, w, h, d, material, rotY = 0) {
+    // a long planter or hedge is a row of bushes, so that the leaves keep their shape
+    const long = Math.max(w, d);
+    if (material === M.leafy && long > 0.9) {
+      const count = Math.round(long / 0.6);
+      for (let i = 0; i < count; i++) {
+        const along = ((i + 0.5) / count - 0.5) * long;
+        const size = (long / count) * 1.05;
+        add(base, x + (w > d ? along : 0), y, z + (w > d ? 0 : along), w > d ? size : w, h * (0.85 + ((i * 7) % 5) * 0.07), w > d ? d : size, material, rotY);
+      }
+      return;
+    }
     dummy.position.set(x, y + h / 2, z);
     dummy.rotation.set(0, rotY, 0);
     dummy.scale.set(w, h, d);
@@ -147,7 +168,10 @@ function boxBatch() {
   }
   function build(parent) {
     for (const [material, list] of groups) {
-      const mesh = new THREE.InstancedMesh(unitBox, material, list.length);
+      // what is drawn as a box of greenery is filled with leaves instead
+      const green = material === M.leafy ? (bush ??= leafyBush()) : null;
+      const mesh = new THREE.InstancedMesh(green?.geometry ?? unitBox, green?.material ?? material, list.length);
+      if (green) mesh.userData.noAO = true;
       list.forEach((m, i) => mesh.setMatrixAt(i, m));
       mesh.castShadow = !material.transparent;
       mesh.receiveShadow = true;
@@ -372,10 +396,37 @@ const UPLIT_LEAF = TREE_SKIN.leaf.clone(); // foliage with a lamp under it
 UPLIT_LEAF.onBeforeCompile = TREE_SKIN.leaf.onBeforeCompile;
 GLOWING.push(UPLIT_LEAF);
 
+/** Little five-petalled flowers dotted over the top of a unit bush. */
+function flowers(rand) {
+  const map = canvasTexture(64, 64, (ctx) => {
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.ellipse(32 + Math.cos(a) * 15, 32 + Math.sin(a) * 15, 15, 10, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#d9b02c';
+    ctx.beginPath();
+    ctx.arc(32, 32, 7, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  const at = new THREE.Vector3();
+  const flat = new THREE.PlaneGeometry(0.15, 0.15);
+  const parts = [];
+  for (let i = 0; i < 40; i++) {
+    at.set(rand() * 2 - 1, rand() * 1.1 - 0.1, rand() * 2 - 1).normalize();
+    const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), at);
+    parts.push(flat.clone().applyQuaternion(turn).translate(at.x * 1.04, at.y * 1.04, at.z * 1.04));
+  }
+  return { geometry: mergeGeometries(parts), material: new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.7 }) };
+}
+
 function planting(parent) {
   const trunks = [];
   const leaves = [];
   const fronds = [];
+  const blooms = [];
   const stands = new Map(); // tree model -> instances of it
   const grow = (kind, x, z, y, s, hue, light, lit = false) => {
     const model = TREES[kind][Math.floor(rand() * TREES[kind].length)];
@@ -384,12 +435,12 @@ function planting(parent) {
     if (!stands.has(id)) stands.set(id, { model, lit, list: [] });
     stands.get(id).list.push({
       matrix: place(x, y, z, s, s * (0.9 + rand() * 0.2), s, rand() * 6.28),
-      color: new THREE.Color().setHSL(hue + rand() * 0.04, 0.5, light + rand() * light * 0.5),
+      color: new THREE.Color().setHSL(hue + rand() * 0.04, 0.62, light + rand() * light * 0.5),
     });
   };
   return {
     tree(x, z, s = 1, y = 0) {
-      grow('round', x, z, y, s, 0.19 + rand() * 0.11, 0.075 + rand() * 0.075);
+      grow('round', x, z, y, s, 0.21 + rand() * 0.09, 0.05 + rand() * 0.055);
     },
     palm(x, z, h = 6) {
       trunks.push({ matrix: place(x, h / 2, z, 0.2, h, 0.2) });
@@ -410,10 +461,10 @@ function planting(parent) {
       grow('spreading', x, z, 0, s, 0.26, 0.11);
     },
     shrub(x, z, s = 0.5, y = 0) {
-      leaves.push({
-        matrix: place(x, y + s * 0.7, z, s, s * 0.8, s, rand() * 6),
-        color: rand() < 0.12 ? new THREE.Color('#c4467a') : new THREE.Color().setHSL(0.26, 0.5, 0.07 + rand() * 0.08),
-      });
+      const matrix = place(x, y + s * 0.62, z, s, s * 0.8, s, rand() * 6);
+      leaves.push({ matrix, color: new THREE.Color().setHSL(0.22 + rand() * 0.08, 0.6, 0.06 + rand() * 0.09) });
+      // some are in flower: small blooms over the green, one colour to a bush
+      if (rand() < 0.14) blooms.push({ matrix, color: new THREE.Color(['#d8508c', '#e0669a', '#f4efe2', '#e8a33c'][Math.floor(rand() * 4)]) });
     },
     build() {
       instances(parent, new THREE.CylinderGeometry(0.7, 1, 1, 7), std('#6b5138'), trunks);
@@ -424,7 +475,7 @@ function planting(parent) {
       }
       const clump = foliage(rand);
       const palm = frond();
-      for (const [shape, list] of [[clump, leaves], [palm, fronds]]) {
+      for (const [shape, list] of [[clump, leaves], [flowers(rand), blooms], [palm, fronds]]) {
         const mesh = instances(parent, shape.geometry, shape.material, list);
         if (mesh) mesh.userData.noAO = true;
       }

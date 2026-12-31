@@ -232,17 +232,23 @@ function groundCover({ group, green, r, std, outerX, outerZ, reach, b, origin, M
     return r() < 0.5 ? [outerX - off, -reach * 0.6 + r() * (reach * 0.6 + outerZ + to)] : [outerX - to + r() * (reach * 0.8 + to), outerZ + off];
   };
 
-  // tufts of longer grass: three thin blades each
+  // tufts of longer grass: a fan of fine blades that lean out and droop
   const blades = new THREE.BufferGeometry();
   const points = [];
-  for (let k = 0; k < 7; k++) {
+  for (let k = 0; k < 16; k++) {
     const a = k * 2.4;
-    const [x, z] = [Math.cos(a) * 0.16, Math.sin(a) * 0.16];
-    points.push(x - 0.05, 0, z, x + 0.05, 0, z, x * 2.1, 0.3 + (k % 3) * 0.12, z * 2.1);
+    const [dx, dz] = [Math.cos(a), Math.sin(a)];
+    const foot = 0.02 + (k % 4) * 0.025;
+    const [x, z] = [dx * foot, dz * foot];
+    const tall = 0.14 + (k % 5) * 0.035;
+    const [wx, wz] = [-dz * 0.012, dx * 0.012]; // half the width, across the lean
+    const bend = [x + dx * 0.05, tall * 0.75, z + dz * 0.05];
+    points.push(x - wx, 0, z - wz, x + wx, 0, z + wz, ...bend);
+    points.push(x + wx * 0.5, tall * 0.4, z + wz * 0.5, x + dx * 0.15, tall, z + dz * 0.15, ...bend);
   }
   blades.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
   blades.setAttribute('normal', new THREE.Float32BufferAttribute(points.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-  const tufts = new THREE.InstancedMesh(blades, std('#ffffff', 1, { side: THREE.DoubleSide }), 7000);
+  const tufts = new THREE.InstancedMesh(blades, std('#ffffff', 1, { side: THREE.DoubleSide }), 9000);
   const dummy = new THREE.Object3D();
   const tint = new THREE.Color();
   let clump = [0, 0];
@@ -253,17 +259,20 @@ function groundCover({ group, green, r, std, outerX, outerZ, reach, b, origin, M
     dummy.scale.setScalar(0.7 + r());
     dummy.updateMatrix();
     tufts.setMatrixAt(i, dummy.matrix);
-    tufts.setColorAt(i, tint.set(['#6f9440', '#87a24e', '#9a9a55', '#55793a'][Math.floor(r() * 4)]));
+    tufts.setColorAt(i, tint.set(['#5c8233', '#6f9140', '#808a46', '#486b2c'][Math.floor(r() * 4)]));
   }
   group.add(tufts);
 
   // a low hedge along the far side of the footpath, broken here and there
   for (let x = outerX + 4; x < reach; x += 0.95) if (Math.floor(x / 26) % 3) green.shrub(x, outerZ + 3.4 + r() * 0.2, 0.7);
   for (let z = outerZ - 8; z > -reach * 0.7; z -= 0.95) if (Math.floor(z / 26) % 3) green.shrub(outerX - 3.4 - r() * 0.2, z, 0.7);
+  // nothing tall right in front of the street-view camera (see siteView)
+  const inView = (x, z) => Math.hypot(x + 52, z - 95) < 17;
   // beds of shrubs, some flowering
   for (let i = 0; i < 55; i++) {
     const [x, z] = spot(7, 55);
-    for (let k = 0; k < 9; k++) green.shrub(x + (r() - 0.5) * 5, z + (r() - 0.5) * 3, 0.7 + r() * 0.8);
+    if (inView(x, z)) continue;
+    for (let k = 0; k < 9; k++) green.shrub(x + (r() - 0.5) * 5, z + (r() - 0.5) * 3, 0.55 + r() * 0.6);
   }
   // groups of young trees, kept back from the road corner so that the view of the building stays open
   for (let i = 0; i < 60; i++) {

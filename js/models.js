@@ -326,9 +326,12 @@ function sprigTexture() {
       ctx.stroke();
       ctx.restore();
     };
-    for (let i = 0; i < 14; i++) {
-      const y = 238 - i * 15;
-      for (const side of [-1, 1]) leaf(126, y, -Math.PI / 2 + side * (0.65 + rand() * 0.75), 48 + rand() * 28 - i);
+    for (let i = 0; i < 16; i++) {
+      const y = 238 - i * 13;
+      for (const side of [-1, 1]) {
+        leaf(126, y, -Math.PI / 2 + side * (0.95 + rand() * 0.55), 66 + rand() * 30 - i * 1.6);
+        leaf(128, y - 6, -Math.PI / 2 + side * (0.25 + rand() * 0.55), 44 + rand() * 24 - i);
+      }
     }
     leaf(132, 40, -Math.PI / 2, 40);
   });
@@ -346,7 +349,7 @@ export function treeMaterials() {
   });
   bark.wrapS = bark.wrapT = THREE.RepeatWrapping;
   const leaf = new THREE.MeshStandardMaterial({
-    map: sprigTexture(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.65, envMapIntensity: 0.8, vertexColors: true,
+    map: sprigTexture(), alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.8, envMapIntensity: 0.35, vertexColors: true,
   });
   // Keep the outward normal on both sides of a card, or half the leaves render black.
   leaf.onBeforeCompile = (shader) => {
@@ -417,20 +420,23 @@ function treeBuilder(seed, crown) {
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
-/** Full round crown on a single trunk, about 5 m tall. */
+/** Full round crown on a short trunk, about 5 m tall. */
 function broadleaf(seed) {
-  const t = treeBuilder(seed, v3(0, 3.5, 0));
-  const fork = v3(t.spread() * 0.15, 2.1, t.spread() * 0.15);
-  t.limb(v3(0, 0, 0), fork, 0.19, 0.12);
-  t.limb(fork, v3(fork.x, 4.2, fork.z), 0.11, 0.03);
-  t.clump(v3(0, 4.4, 0), 0.8, 60, 0.55);
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 + t.rand() * 0.7;
-    const reach = 0.9 + t.rand() * 0.7;
-    const end = v3(Math.cos(a) * reach, 2.9 + t.rand() * 1.1, Math.sin(a) * reach);
-    t.limb(fork, end, 0.08, 0.025);
-    t.clump(end, 0.75, 55, 0.55);
-    const twig = end.clone().multiplyScalar(0.65).setY(end.y + 0.6);
+  const t = treeBuilder(seed, v3(0, 3.3, 0));
+  const fork = v3(t.spread() * 0.15, 1.7, t.spread() * 0.15);
+  t.limb(v3(0, 0, 0), v3(0, 0.35, 0), 0.3, 0.18); // the flare at the root
+  t.limb(v3(0, 0.35, 0), fork, 0.18, 0.13);
+  t.limb(fork, v3(fork.x, 3.9, fork.z), 0.11, 0.03);
+  t.clump(v3(0, 4.3, 0), 0.9, 85, 0.55);
+  t.clump(v3(0, 3.3, 0), 0.9, 60, 0.6); // fills the heart, so the sky does not show straight through
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + t.rand() * 0.7;
+    const reach = 0.9 + t.rand() * 0.8;
+    const end = v3(Math.cos(a) * reach, 2.4 + (i % 2) * 0.7 + t.rand() * 0.8, Math.sin(a) * reach);
+    t.limb(fork, end, 0.075, 0.022);
+    t.clump(end, 0.72, 52, 0.56);
+    const twig = end.clone().multiplyScalar(0.65).setY(end.y + 0.75);
+    t.limb(end.clone().lerp(fork, 0.4), twig, 0.03, 0.012);
     t.clump(twig, 0.6, 30, 0.5);
   }
   return t.build();
