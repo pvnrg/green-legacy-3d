@@ -942,7 +942,8 @@ export function furnish(plan) {
     lamp.position.set(x, CEILING - 0.35, z);
     if (shadows) {
       lamp.castShadow = true;
-      lamp.shadow.mapSize.set(1024, 1024); // drawn once, so finer costs nothing while walking
+      // drawn once, so finer costs no time while walking; a phone has less memory to hold them
+      lamp.shadow.mapSize.setScalar(globalThis.matchMedia?.('(pointer: coarse)').matches ? 512 : 1024);
       lamp.shadow.bias = -0.003;
       lamp.shadow.radius = 4;
     }

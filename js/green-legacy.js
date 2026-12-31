@@ -699,6 +699,12 @@ const layoutNote = () => (sheet3d
 // The view through the windows: the real scene, seen from this flat's floor and side.
 const windowCamera = new THREE.PerspectiveCamera(75, 1, 1, 8000);
 const windowView = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+// Phones and tablets walk with lighter finishing: fewer pixels, no contact shading or glow indoors,
+// and the view outside redrawn only when you turn.
+const PHONE = matchMedia('(pointer: coarse)').matches;
+const drawnFacing = new THREE.Quaternion();
+let drawnView = ''; // what the window picture was last drawn for, empty when it must be drawn again
+let drawnAt = 0;
 
 // Inside, the same finishing as outside: contact shading in corners and a soft glow round lamps.
 const roomComposer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
@@ -721,7 +727,10 @@ roomShade.render = (...args) => {
 roomShade.updateGtaoMaterial({ radius: 0.65, distanceExponent: 1.5, thickness: 0.6, scale: 1.4, samples: 16 });
 roomShade.blendIntensity = 0.95;
 roomComposer.addPass(roomShade);
-roomComposer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.45, 1.3));
+const roomGlow = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.45, 1.3);
+roomGlow.enabled = !PHONE;
+roomComposer.addPass(roomGlow);
+if (PHONE) roomComposer.renderTarget1.samples = roomComposer.renderTarget2.samples = 2;
 roomComposer.addPass(new OutputPass());
 
 // Photo mode: the current view, ray-traced. Any movement returns to the live view.
@@ -841,11 +850,18 @@ function renderWalk() {
       lamp.distance = reach;
     });
   }
-  backdrop.visible = true;
-  renderer.setRenderTarget(windowView);
-  renderer.render(site, windowCamera);
-  renderer.setRenderTarget(null);
-  backdrop.visible = false;
+  const view = `${current.name} ${time} ${camera.fov.toFixed(1)}`;
+  // on a phone the outdoors is most of the work, and it only looks different once you turn
+  if (!PHONE || view !== drawnView || drawnFacing.angleTo(camera.quaternion) > 0.005 || performance.now() - drawnAt > 2000) {
+    backdrop.visible = true;
+    renderer.setRenderTarget(windowView);
+    renderer.render(site, windowCamera);
+    renderer.setRenderTarget(null);
+    backdrop.visible = false;
+    drawnView = view;
+    drawnFacing.copy(camera.quaternion);
+    drawnAt = performance.now();
+  }
   Object.assign(site.fog, { near, far });
   site.fog.color.setHex(haze);
   home.background = windowView.texture;
@@ -855,7 +871,7 @@ function renderWalk() {
   const lift = evening && renderStyle ? 1.25 : 1;
   home.backgroundIntensity /= lift;
   renderer.toneMappingExposure = (renderStyle ? 0.9 : 0.62) * lift;
-  roomShade.enabled = renderStyle; // on the pale plan finishes it draws false dark patches, on doors most of all
+  roomShade.enabled = renderStyle && !PHONE; // on the pale plan finishes it draws false dark patches, on doors most of all
   if (homeShadowsDirty) {
     renderer.shadowMap.needsUpdate = true; // the flat does not move: draw its shadows once
     homeShadowsDirty = false;
@@ -932,6 +948,7 @@ function setMode(next) {
   camera.updateProjectionMatrix();
   renderer.toneMapping = mode === 'flat' ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
   $('siteTools').hidden = mode !== 'site';
+  fitScreen();
   if (mode !== 'site') orbit.maxPolarAngle = Math.PI / 2 - 0.03;
   if (mode === 'site') {
     siteView('brochure');
@@ -1198,9 +1215,12 @@ function walk(dt) {
   camera.rotation.set(look.pitch, yaw, roll, 'YXZ');
 }
 
-new ResizeObserver(() => {
+/** Size the pictures to the view, with fewer pixels for walking on a phone. */
+function fitScreen() {
   const { clientWidth: w, clientHeight: h } = $('view');
   if (!w || !h) return;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE && mode === 'walk' ? 1.35 : 2));
+  drawnView = '';
   renderer.setSize(w, h);
   composer.setPixelRatio(renderer.getPixelRatio());
   roomComposer.setPixelRatio(renderer.getPixelRatio());
@@ -1210,7 +1230,8 @@ new ResizeObserver(() => {
   windowView.setSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-}).observe($('view'));
+}
+new ResizeObserver(fitScreen).observe($('view'));
 
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
