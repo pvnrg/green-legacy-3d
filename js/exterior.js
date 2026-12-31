@@ -69,9 +69,10 @@ function sign(text, background, color, w = 512, h = 96, font = '600 52px system-
 const signs = [];
 const std = (color, roughness = 0.85, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
 const M = {
-  cream: std('#c9ac97'), white: std('#f3efe6'), grey: std('#a79d93'), taupe: std('#756a61'),
+  cream: std('#baa390'), white: std('#f3efe6'), grey: std('#a79d93'), taupe: std('#756a61'),
   timber: std('#8a5f43', 0.65), timberDark: std('#5d4234', 0.7), dark: std('#34312f', 0.6),
   recess: std('#4a433e', 0.9), frame: std('#2b2b2d', 0.4, { metalness: 0.6 }),
+  panel: std('#3a3735', 0.55, { metalness: 0.3 }),
   glass: std('#7d97ab', 0.06, { metalness: 0.92 }), lit: std('#7d97ab', 0.06, { metalness: 0.92 }),
   shop: std('#9fb8c4', 0.08, { metalness: 0.8 }),
   rail: std('#cfe3ee', 0.04, { metalness: 0.3, transparent: true, opacity: 0.32, depthWrite: false }),
@@ -79,10 +80,10 @@ const M = {
   brick: std('#a44d38'), rubber: std('#b85b43'), teal: std('#3d93a8'), yellow: std('#e1b13c'),
   white2: std('#f2f2ee', 0.6), kerb: std('#c9c6bd'), pole: std('#44484d', 0.5, { metalness: 0.6 }),
   lamp: std('#fff2cf', 0.4), skin: std('#b98266'),
-  infill: std('#454349', 0.8), screen: std('#2b2b32', 0.6, { metalness: 0.3 }), glow: std('#e8cfa8', 0.6),
-  pier: std('#c2a593', 0.85), louvre: std('#b98e62', 0.6), mesh: std('#a78a68', 0.45, { metalness: 0.5 }),
+  infill: std('#454349', 0.8), screen: std('#56514e', 0.6, { metalness: 0.3 }), glow: std('#e8cfa8', 0.6),
+  pier: std('#b29a88', 0.85), louvre: std('#80593f', 0.6), mesh: std('#8f8781', 0.5, { metalness: 0.35 }),
   soffit: std('#9a6440', 0.6),
-  band: std('#353844', 0.6), column: std('#5b5c66', 0.7), step: std('#38363a', 0.8),
+  band: std('#4a4542', 0.6), column: std('#a3968b', 0.7), step: std('#38363a', 0.8),
   club: std('#bfd6de', 0.05, { metalness: 0.3, transparent: true, opacity: 0.16, depthWrite: false }),
   clubLight: std('#ffe9c4', 0.5, { emissive: '#ffd9a0', emissiveIntensity: 0.7 }),
   deck: std('#b58a68', 0.7), turf: std('#6f9a4a', 0.95), slide: std('#d9692f', 0.4),
@@ -233,7 +234,7 @@ function jaali(b, base, x, width, y, height) {
 /** Tall timber fins in a dark frame, over the top two floors. */
 function louvreBox(b, base, x, width) {
   const y = TOP - 2 * FLOOR;
-  const h = 2 * FLOOR + 2.4;
+  const h = 2 * FLOOR + 3;
   for (let k = x - width / 2 + 0.12; k < x + width / 2; k += 0.22) b.add(base, k, y, 1.62, 0.08, h, 0.24, M.louvre);
   for (const k of [y - 0.1, y + h]) b.add(base, x, k, 0.9, width + 0.2, 0.2, 1.85, M.screen);
   for (const side of [-1, 1]) b.add(base, x + (side * (width + 0.1)) / 2, y, 1.62, 0.14, h, 0.3, M.screen);
@@ -321,14 +322,18 @@ function wall(b, rect, side, [from, to], balconyAt) {
       edge -= width;
       return centre;
     };
-    pier(b, base, take(slim), slim, 1.6);
+    const first = take(slim);
+    pier(b, base, first, slim, 1.6);
     const bx = take(span);
     balconyColumn(b, base, bx, span);
-    pier(b, base, take(slim), slim, 1.6);
+    const second = take(slim);
+    pier(b, base, second, slim, 1.6);
+    // thin blades standing above the roof, as on the brochure's skyline
+    for (const [x, rise] of [[first, 4.6], [second, 3.8]]) b.add(base, x, TOP - 2 * FLOOR, 1.25, 0.22, 2 * FLOOR + rise, 1.0, M.pier);
     const wx = take(bay);
     windowColumn(b, base, wx, bay);
     pier(b, base, take(wide), wide, 1.15);
-    if (screen) jaali(b, base, take(screen), screen - 0.1, GROUND, TOWER.floors * FLOOR + 1.4);
+    if (screen) jaali(b, base, take(screen), screen - 0.1, GROUND, TOWER.floors * FLOOR + 4.2);
     louvreBox(b, base, bx - near * span * 0.24, span * 0.5);
     louvreBox(b, base, wx, bay * 0.92);
     b.add(base, bx + near * span * 0.25, TOP + 2.3, 0.7, span * 0.5, 0.2, 1.5, M.cream); // open pergola
@@ -339,7 +344,7 @@ function wall(b, rect, side, [from, to], balconyAt) {
     let a = -half + wide;
     const z = half - wide;
     if (z - a > 6.5) {
-      jaali(b, base, (a + z) / 2, 1.2, GROUND, TOWER.floors * FLOOR + 1.4);
+      jaali(b, base, (a + z) / 2, 1.2, GROUND, TOWER.floors * FLOOR + 3.8);
       windowColumn(b, base, (a + (a + z) / 2 - 0.6) / 2, (z - a) / 2 - 0.7);
       windowColumn(b, base, ((a + z) / 2 + 0.6 + z) / 2, (z - a) / 2 - 0.7);
     } else if (z - a > 1.8) windowColumn(b, base, (a + z) / 2, z - a - 0.2);
@@ -588,7 +593,7 @@ export function buildProject(makeLabel) {
     for (let k = -width / 2 + 0.12; k < width / 2; k += 0.17) b.add(base, k, 4.5, 0.22, 0.065, 1.2, 0.12, M.louvre);
     for (const y of [4.38, 5.7]) b.add(base, 0, y, 0.24, width, 0.13, 0.4, M.column);
     b.add(base, -width / 2, 3.35, 0.3, 0.18, 2.48, 0.45, M.column);
-    const texture = sign(SHOPS[i % SHOPS.length], '#353844', '#fdf6e8', 512, 112, '500 60px Georgia, serif');
+    const texture = sign(SHOPS[i % SHOPS.length], '#4a4542', '#fdf6e8', 512, 112, '500 60px Georgia, serif');
     plane(group, texture, Math.min(width - 0.5, 3.6), 0.68, x + Math.sin(heading) * 0.39, 3.9, z + Math.cos(heading) * 0.39, heading);
   };
   // Where each shop starts and ends along its road, read off the ground floor plan.
@@ -662,9 +667,10 @@ export function buildProject(makeLabel) {
   // Planter with the project name at the road corner.
   const [kx, kz] = site(150, 928);
   const corner = at(kx, 0, kz, -Math.PI / 4);
-  b.add(corner, 0, 0, 0, 7, 0.8, 1.6, M.dark);
-  for (let k = -3; k <= 3; k += 0.7) green.shrub(kx + k * 0.7 - 0.6, kz + k * 0.7 + 0.6, 0.55);
-  plane(group, sign('GREEN LEGACY', '#38302b', '#e0bd72', 768, 96, '600 64px Georgia, serif'), 6.4, 0.8, kx - 0.6, 0.45, kz + 0.6, -Math.PI / 4);
+  b.add(corner, 0, 0, -0.1, 7.4, 0.8, 1.8, M.dark);
+  b.add(corner, 0, 0, 0.82, 7, 1.55, 0.3, M.dark); // the name stands on its own wall, clear of the planting
+  for (let k = -3; k <= 3; k += 0.7) green.shrub(kx + k * 0.7 + 0.15, kz + k * 0.7 - 0.15, 0.65, 0.7);
+  plane(group, sign('GREEN LEGACY', '#34312f', '#e8c67c', 768, 128, '700 84px Georgia, serif'), 6.8, 1.15, kx - 0.71, 0.82, kz + 0.71, -Math.PI / 4);
 
   // Hedged medians and crossings on the two roads (their centres are 9 m outside the plot).
   const midZ = maxZ + 9;
