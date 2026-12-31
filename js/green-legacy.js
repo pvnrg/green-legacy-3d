@@ -94,23 +94,11 @@ function label(text, { height = 6, color = '#1c2430' } = {}) {
 // ---------- surroundings from OpenStreetMap ----------
 const local = (p) => toLocal(SITE, p.lat, p.lon);
 
+// A copy of OpenStreetMap's data for the area is kept with the site, so that nobody waits on its servers.
 async function mapData() {
-  const key = 'green-legacy-osm';
-  try {
-    const saved = localStorage.getItem(key);
-    if (saved) return JSON.parse(saved);
-  } catch { /* no cache */ }
-  const at = `${SITE.lat},${SITE.lng}`;
-  const query = `[out:json][timeout:40];(way["building"](around:450,${at});way["highway"](around:600,${at});`
-    + `way["natural"="water"](around:800,${at});way["leisure"](around:600,${at});`
-    + `nwr["amenity"](around:2000,${at});nwr["shop"="mall"](around:2500,${at}););out geom tags;`;
-  const response = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST', body: new URLSearchParams({ data: query }),
-  });
-  if (!response.ok) throw new Error(`OpenStreetMap server answered ${response.status}`);
-  const data = await response.json();
-  try { localStorage.setItem(key, JSON.stringify(data)); } catch { /* too big to cache */ }
-  return data;
+  const response = await fetch('assets/green-legacy/osm.json');
+  if (!response.ok) throw new Error(`the saved map answered ${response.status}`);
+  return response.json();
 }
 
 // The brochure's picture of the neighbourhood is shown unless the real map is asked for.
