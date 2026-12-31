@@ -1234,3 +1234,95 @@ mapData()
 // The toolbar floats over the view on a wide screen: what is pinned to the view's top starts below it.
 const toolbar = document.querySelector('.bar');
 new ResizeObserver(() => toolbar.parentElement.style.setProperty('--bar', `${toolbar.offsetHeight}px`)).observe(toolbar);
+
+// One kind of view is listed at a time, so that the toolbar stays low.
+const kinds = [...document.querySelectorAll('[data-cat]')];
+const viewGroups = document.querySelectorAll('.views > .group');
+kinds.forEach((button, i) => {
+  button.onclick = () => {
+    kinds.forEach((other, k) => {
+      other.classList.toggle('on', k === i);
+      viewGroups[k].hidden = k !== i;
+    });
+  };
+});
+
+// The floor number beside the pointer, while it rests on a flat of the towers.
+const floorTag = document.createElement('div');
+floorTag.id = 'floorTag';
+floorTag.hidden = true;
+document.body.append(floorTag);
+const hideFloorTag = () => { floorTag.hidden = true; };
+for (const type of ['pointerdown', 'pointerleave', 'wheel']) renderer.domElement.addEventListener(type, hideFloorTag, { passive: true });
+renderer.domElement.addEventListener('pointermove', (e) => {
+  const u = mode === 'site' && !flight && !drag && !basement.visible && e.pointerType === 'mouse' ? pickUnit(e) : null;
+  floorTag.hidden = !u;
+  if (!u) return;
+  const [tower, floor, flat] = u.name.split(', ');
+  const number = document.createElement('b');
+  number.textContent = flat.replace('flat', 'Unit');
+  floorTag.replaceChildren(number, `${tower} · ${floor}`);
+  // beside the pointer, and on its other side near the right or bottom edge of the window
+  const { offsetWidth: w, offsetHeight: h } = floorTag;
+  floorTag.style.left = `${e.clientX + 16 + w > innerWidth ? e.clientX - 12 - w : e.clientX + 16}px`;
+  floorTag.style.top = `${e.clientY + 16 + h > innerHeight ? e.clientY - 12 - h : e.clientY + 16}px`;
+});
+
+// Search by unit number. The same number can be in more than one tower, so each match is listed.
+/** Opens a flat from wherever you are: flown into from outside, or straight in from indoors. */
+function openUnit(u) {
+  $('findList').hidden = true;
+  $('findText').value = '';
+  $('findText').blur();
+  hideFloorTag();
+  if (mode === 'site') {
+    siteView('brochure');
+    enter(u);
+  } else {
+    current = u;
+    setMode('walk');
+  }
+}
+
+function matches(text) {
+  const words = text.toLowerCase().replace(/tower|floor|flat|unit/g, ' ');
+  const number = Number(words.match(/\d+/)?.[0]);
+  const letter = words.match(/[a-z]/)?.[0];
+  const floor = Math.floor(number / 100);
+  if (!(floor >= 1 && floor <= TOWER.floors)) return [];
+  return TOWERS.flatMap((tower, t) => {
+    const flat = number % 100;
+    const wanted = !letter || tower.name.toLowerCase().endsWith(letter);
+    return wanted && tower.flats[flat - 1] ? [unit(t, floor, flat)] : [];
+  });
+}
+
+function listMatches() {
+  const text = $('findText').value.trim();
+  const found = matches(text);
+  $('findList').hidden = !text;
+  $('findList').replaceChildren(...found.map((u) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = `${u.name} · type ${u.type}`;
+    button.onclick = () => openUnit(u);
+    return button;
+  }));
+  if (text && !found.length) {
+    const note = document.createElement('p');
+    note.textContent = `No such unit. Try 101 to ${TOWER.floors}04, or B 302.`;
+    $('findList').append(note);
+  }
+  return found;
+}
+
+$('findText').addEventListener('input', listMatches);
+$('findText').addEventListener('keydown', (e) => {
+  e.stopPropagation(); // typing must not walk you about
+  if (e.key === 'Escape') $('findList').hidden = true;
+});
+$('findUnit').onsubmit = (e) => {
+  e.preventDefault();
+  const found = listMatches();
+  if (found.length === 1) openUnit(found[0]);
+};

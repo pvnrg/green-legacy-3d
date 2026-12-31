@@ -179,8 +179,9 @@
     #status { background: linear-gradient(#d9b866, #d9b866) left bottom / calc(var(--done, 0) * 100%) 3px no-repeat, #234a31b3; }
     dialog.popup { background: #fbf6ecc7; border: var(--edge); border-radius: 20px; box-shadow: 0 24px 60px #0006, inset 0 1px 0 #ffffffcc; -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
     dialog.popup::backdrop { background: #0f241780; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-    @media (min-width: 721px) {
-      /* On a wide screen the controls float over the view, so that it shows through them. */
+    @media (min-width: 1300px) {
+      /* On a wide screen the controls float over the view, so that it shows through them. Narrower, their
+         rows stack up and would hide half of it, so there they sit above it. */
       main { position: relative; }
       #stage { min-height: 100%; }
       .bar { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 4; border-radius: 20px; }
@@ -190,6 +191,53 @@
     @media (prefers-reduced-transparency: reduce) {
       .masthead, aside, .bar, dialog.popup { background: #fbf6ec; }
       #status, #roomCard { background: #234a31; }
+    }
+    /* Two slim rows: the three pages with the switches beside them, then one kind of view at a time. */
+    .group[hidden] { display: none; }
+    .bar { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 8px; }
+    #siteTools:not([hidden]) { display: contents; }
+    .views { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 12px; flex-basis: 100%; min-width: 0; order: 2; }
+    .toggles { order: 1; margin-left: auto; }
+    #unitBar { flex-basis: 100%; order: 2; }
+    .cats { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: #234a3118; }
+    #siteTools .cats button { border-color: transparent; background: transparent; box-shadow: none; font-weight: 600; }
+    #siteTools .cats button.on { background: #234a31db; color: #f6eddc; }
+    #siteTools button, #roomJump button, #typeBar button { padding: 2px 10px; font-size: 12.5px; }
+    .bar nav button { font-size: 13px; padding: 3px 12px; }
+    .bar nav { padding: 2px; align-self: center; }
+    @media (max-width: 720px) {
+      .bar nav { flex-basis: 100%; }
+      .bar nav button { flex: 1 0 auto; padding: 3px 8px; font-size: 12px; letter-spacing: 0; white-space: nowrap; }
+      #siteTools .toggles { order: 3; margin-left: 0; flex-basis: 100%; min-width: 0; }
+      .views { flex-direction: column; align-items: stretch; overflow: visible; }
+      .views > .group { overflow-x: auto; scrollbar-width: thin; }
+      .cats { align-self: flex-start; }
+    }
+    /* The floor under the pointer, named beside it. */
+    #floorTag { position: fixed; z-index: 5; pointer-events: none; padding: 5px 12px 6px; border: 1px solid #ffffff80; border-radius: 12px; background: #234a31d9; color: #f6eddc; font-size: 11px; line-height: 1.3; white-space: nowrap; box-shadow: 0 6px 18px #0004; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+    #floorTag b { display: block; font-size: 16px; color: #e8c67c; }
+    #floorTag[hidden] { display: none; }
+    /* Search by unit number, with its matches listed under the box. */
+    @media (max-width: 1299px) {
+      .bar { position: relative; z-index: 4; } /* so that the list of matches lies over the view */
+    }
+    #findUnit { position: relative; order: 1; margin: 0 0 0 auto; }
+    #findUnit ~ #siteTools .toggles { margin-left: 0; }
+    @media (min-width: 721px) {
+      .bar nav button { padding: 3px 9px; font-size: 12px; letter-spacing: 0.02em; }
+      .toggles { flex-wrap: nowrap; gap: 4px; }
+      #siteTools .toggles button { padding: 2px 8px; }
+    }
+    #findText { width: 150px; max-width: 100%; box-sizing: border-box; padding: 3px 12px; border: 1px solid #c9a35e99; border-radius: 999px; background: #ffffffd9; color: #234a31; font: inherit; font-size: 13px; }
+    #findText:focus { outline: 2px solid #234a31; outline-offset: 1px; }
+    #findList { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; min-width: 230px; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 14px; background: #fbf5e6f7; box-shadow: 0 10px 26px #0004; }
+    #findList[hidden] { display: none; }
+    #findList button { text-align: left; white-space: nowrap; }
+    #findList p { margin: 0; padding: 2px 8px; font-size: 12px; color: #234a31; }
+    @media (max-width: 720px) {
+      #findUnit { order: 0; flex-basis: 100%; margin: 0; }
+      #findText { width: 100%; font-size: 16px; } /* smaller text makes phones zoom the page */
+      #findList { left: 0; }
     }
   </style>
   <script type="importmap">
@@ -298,10 +346,14 @@
       <button data-mode="flat">3 BHK layout</button>
       <button data-mode="walk">Walk inside</button>
     </nav>
+    <form id="findUnit" role="search" autocomplete="off">
+      <input id="findText" type="search" placeholder="Unit, e.g. B 302" aria-label="Search by unit number">
+      <div id="findList" hidden></div>
+    </form>
     <div id="siteTools" class="tools">
       <div class="views">
+      <div class="cats" role="group" aria-label="Kinds of view"><button data-cat class="on">Building</button><button data-cat>Amenities</button><button data-cat>Inside</button><button data-cat>Parking</button></div>
       <div class="group">
-        <span class="label">Building</span>
         <button data-view="brochure">Brochure view</button>
         <button data-view="hero">Overview</button>
         <button data-view="street">Street view</button>
@@ -311,24 +363,21 @@
         <button data-view="rooftop">Rooftop</button>
         <button data-view="terrace">Terrace</button>
       </div>
-      <div class="group">
-        <span class="label">Amenities</span>
+      <div class="group" hidden>
         <button data-view="club">Club house</button>
         <button data-view="play">Play area</button>
         <button data-view="games">Games room</button>
         <button data-view="gym">Gym</button>
         <button data-view="cctv">CCTV</button>
       </div>
-      <div class="group">
-        <span class="label">Inside</span>
+      <div class="group" hidden>
         <button data-view="foyer">Foyer</button>
         <button data-view="lifts">Lifts</button>
         <button data-view="stairs">Stairs</button>
         <button data-view="lobbyb">Tower B lobby</button>
         <button data-view="lobbyc">Tower C lobby</button>
       </div>
-      <div class="group">
-        <span class="label">Parking</span>
+      <div class="group" hidden>
         <button data-view="drive">Driveway</button>
         <button data-view="parking">Parking</button>
         <button data-view="basement">Basement</button>
