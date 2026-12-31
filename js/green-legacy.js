@@ -10,6 +10,7 @@ import { surface, tiled } from './realism.js';
 import { furnish, stoneTexture, diamondTexture } from './interior.js';
 import { createPhotoMode } from './photo.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createReflection } from './reflect.js';
 import { TOWERS, TOWER, OUTWARD, site as planPoint, unit, unitAt, roomSpots, planOf, roomAt, roomSize } from './units.js';
 import { buildProject, buildSurroundings, buildEnvironment } from './exterior.js';
 import { buildBackdrop } from './backdrop.js';
@@ -152,6 +153,8 @@ function surroundings(scene, complex, data, labels) {
 
 // ---------- the 3 BHK unit ----------
 const CEILING = 2.95;
+let reflection = null;
+let reflectFrom = 0; // when the floor's reflection is next due, 0 once taken
 
 let finishes = null;
 function floorFinishes() {
@@ -164,6 +167,8 @@ function floorFinishes() {
     pattern: tiled(std('#ffffff', 0.45, { map: diamondTexture() }), 0.55),
     walnut: surface(std('#d8c3ae', 1), 'laminate_floor_02', 1.7, { relief: 0.5 }),
   };
+  reflection = createReflection(renderer);
+  reflection.patch(finishes.marble);
   return finishes;
 }
 
@@ -672,8 +677,8 @@ roomShade.render = (...args) => {
   shadeRoom(...args);
   home.background = sky;
 };
-roomShade.updateGtaoMaterial({ radius: 0.5, distanceExponent: 1.5, thickness: 0.6, scale: 1.4, samples: 16 });
-roomShade.blendIntensity = 0.9;
+roomShade.updateGtaoMaterial({ radius: 0.65, distanceExponent: 1.5, thickness: 0.6, scale: 1.4, samples: 16 });
+roomShade.blendIntensity = 0.95;
 roomComposer.addPass(roomShade);
 roomComposer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.45, 1.3));
 roomComposer.addPass(new OutputPass());
@@ -815,6 +820,27 @@ function renderWalk() {
     homeShadowsDirty = false;
   }
   roomComposer.render();
+  // taken a moment after the room changes, once its pictures have loaded
+  if (reflectFrom && performance.now() > reflectFrom) reflectRoom();
+}
+
+/** Photograph the living room for its floor. */
+function reflectRoom() {
+  reflectFrom = 0;
+  const room = plan.rooms.find((r) => r.name === 'Drawing room');
+  if (!reflection || !room || plan.style === 'plan') return;
+  const [x1, y1, x2, y2] = room.area;
+  const corner = (px, py, y) => {
+    const [x, z] = plan.toM(px, py);
+    return new THREE.Vector3(x, y, z * flatRoot.scale.z);
+  };
+  reflection.capture(home, new THREE.Box3().setFromPoints([corner(x1, y1, 0), corner(x2, y2, CEILING)]));
+}
+
+/** Forget the floor's reflection, and take it again shortly. */
+function redoReflection() {
+  reflection?.clear();
+  reflectFrom = performance.now() + 2000;
 }
 
 /** Settings that depend on both the view and the plan on screen. */
@@ -831,6 +857,7 @@ function applyMode() {
   // A mirrored flat turns its area lights to face backwards; a negative width faces them forwards again.
   for (const lamp of model.lamps.children) if (lamp.isRectAreaLight) lamp.width = lamp.userData.width * Math.sign(flatRoot.scale.z);
   homeShadowsDirty = true;
+  redoReflection();
 }
 
 function setMode(next) {
@@ -1199,6 +1226,7 @@ for (const id of ['evening', 'walkEvening']) {
     for (const other of ['evening', 'walkEvening']) $(other).classList.toggle('on', time === 'evening');
     e.target.blur();
     relight();
+    redoReflection();
   };
 }
 $('realMap').onclick = (e) => {

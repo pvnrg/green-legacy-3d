@@ -239,6 +239,8 @@
       #findText { width: 100%; font-size: 16px; } /* smaller text makes phones zoom the page */
       #findList { left: 0; }
     }
+    .credit { margin: 18px 0 4px; text-align: center; font-size: 12px; opacity: 0.85; }
+    .credit a { color: inherit; font-weight: 700; }
   </style>
   <script type="importmap">
     { "imports": {
@@ -331,13 +333,13 @@
     </details>
 
     <details><summary><h2>From the brochure</h2></summary>
-    <p class="hint">Developer material, for private reference. Get permission before publishing it.</p>
     <img src="assets/green-legacy/brochure/s_p07.jpg" alt="Developer's render from the road corner">
     <img src="assets/green-legacy/brochure/s_p10.jpg" alt="Ground floor plan">
     <img src="assets/green-legacy/brochure/s_p12.jpg" alt="Typical floor plan">
     <img src="assets/green-legacy/brochure/s_p14.jpg" alt="Unit plans, types 01 and 02">
     </details>
 
+    <p class="credit">Developed by <a href="https://simpleapp.in" target="_blank" rel="noopener">SimpleApp.in</a></p>
       </aside>
   <main>
     <header class="bar">
@@ -346,7 +348,7 @@
       <button data-mode="flat">3 BHK layout</button>
       <button data-mode="walk">Walk inside</button>
     </nav>
-    <form id="findUnit" role="search" autocomplete="off">
+    <form id="findUnit" role="search" autocomplete="off" onsubmit="return false">
       <input id="findText" type="search" placeholder="Unit, e.g. B 302" aria-label="Search by unit number">
       <div id="findList" hidden></div>
     </form>

@@ -942,7 +942,7 @@ export function furnish(plan) {
     lamp.position.set(x, CEILING - 0.35, z);
     if (shadows) {
       lamp.castShadow = true;
-      lamp.shadow.mapSize.set(512, 512);
+      lamp.shadow.mapSize.set(1024, 1024); // drawn once, so finer costs nothing while walking
       lamp.shadow.bias = -0.003;
       lamp.shadow.radius = 4;
     }
