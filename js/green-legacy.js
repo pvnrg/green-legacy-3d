@@ -1230,3 +1230,7 @@ mapData()
     $('places').replaceChildren(Object.assign(document.createElement('li'), { textContent: 'Unavailable' }));
     say(`Surroundings could not be loaded: ${error.message}. Reload to retry.`);
   });
+
+// The toolbar floats over the view on a wide screen: what is pinned to the view's top starts below it.
+const toolbar = document.querySelector('.bar');
+new ResizeObserver(() => toolbar.parentElement.style.setProperty('--bar', `${toolbar.offsetHeight}px`)).observe(toolbar);

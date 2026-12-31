@@ -159,6 +159,38 @@
       nav { align-self: stretch; flex-wrap: nowrap; }
       .toggles { margin-left: 0; }
     }
+    /* Glass: frosted, see-through surfaces with a bright edge, in the brochure's cream, green and gold. */
+    :root { --frost: blur(18px) saturate(1.5); --edge: 1px solid #ffffffa6; --lift: 0 8px 28px #1d3b2726, inset 0 1px 0 #ffffff99; }
+    body { background: radial-gradient(90% 60% at 0% 100%, #9fc3a455, transparent 70%), radial-gradient(70% 55% at 0% 0%, #e8c87a66, transparent 70%), linear-gradient(160deg, #f8f1e2, #e9eee4); }
+    .masthead { background: #f6eddc99; border-bottom: 1px solid #d6b36c99; box-shadow: 0 6px 24px #1d3b271a; -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
+    aside { background: #fffaf066; border-right: var(--edge); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
+    .brochure { background: linear-gradient(150deg, #2f5c3fe0, #1d3b27e6); border: 1px solid #d6b36c99; border-radius: 18px; box-shadow: var(--lift); }
+    aside img { border-color: #ffffffb3; border-radius: 14px; background: #ffffff80; box-shadow: 0 6px 18px #1d3b2726; }
+    .bar { background: #fbf6ec8c; border: var(--edge); box-shadow: var(--lift); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
+    button { background: #ffffff73; border-color: #d6b36cb3; box-shadow: inset 0 1px 0 #ffffffb3, 0 2px 8px #1d3b2714; }
+    button:hover { background: #ffffffc7; }
+    button.on, button.on:hover { background: #234a31db; }
+    nav { background: #234a31cc; border: 1px solid #ffffff66; box-shadow: var(--lift); }
+    nav button, nav button:hover { box-shadow: none; }
+    nav button { background: transparent; }
+    nav button.on, nav button.on:hover { background: #e3c57ad9; border-color: #ffffff80; box-shadow: inset 0 1px 0 #ffffffb3; }
+    #roomCard, #status { -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); border-color: #ffffff66; }
+    #roomCard { background: #234a31a6; }
+    #status { background: linear-gradient(#d9b866, #d9b866) left bottom / calc(var(--done, 0) * 100%) 3px no-repeat, #234a31b3; }
+    dialog.popup { background: #fbf6ecc7; border: var(--edge); border-radius: 20px; box-shadow: 0 24px 60px #0006, inset 0 1px 0 #ffffffcc; -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); }
+    dialog.popup::backdrop { background: #0f241780; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+    @media (min-width: 721px) {
+      /* On a wide screen the controls float over the view, so that it shows through them. */
+      main { position: relative; }
+      #stage { min-height: 100%; }
+      .bar { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 4; border-radius: 20px; }
+      #roomCard { top: calc(var(--bar, 0px) + 18px); left: 14px; }
+      #planSheet { padding-top: calc(var(--bar, 0px) + 18px); }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .masthead, aside, .bar, dialog.popup { background: #fbf6ec; }
+      #status, #roomCard { background: #234a31; }
+    }
   </style>
   <script type="importmap">
     { "imports": {
